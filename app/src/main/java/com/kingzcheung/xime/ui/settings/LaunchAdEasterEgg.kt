@@ -40,7 +40,7 @@ object LaunchAdEgg {
      * 桌面图标（没带页面）和键盘菜单的「设置」（带的是首页）才算「打开设置」。
      */
     fun allowedAtLaunch(elder: Boolean, action: String?, openFragment: String?, openPluginId: String?): Boolean =
-        !elder && action != android.content.Intent.ACTION_SEND && action != android.content.Intent.ACTION_SEND_MULTIPLE &&
+        !com.kingzcheung.xime.PrivacyEdition.enabled && !elder && action != android.content.Intent.ACTION_SEND && action != android.content.Intent.ACTION_SEND_MULTIPLE &&
             openPluginId == null && (openFragment == null || openFragment == SettingsRoutes.Main)
 }
 
@@ -50,6 +50,7 @@ object LaunchAdEgg {
  */
 @Composable
 fun LaunchAdEasterEgg(launchAllowed: Boolean, blocked: Boolean) {
+    if (com.kingzcheung.xime.PrivacyEdition.enabled) return
     val context = LocalContext.current
     val enabledAtLaunch = remember { launchAllowed && SettingsPreferences.isLaunchAdEggEnabled(context) }
     var launchDone by rememberSaveable { mutableStateOf(false) }

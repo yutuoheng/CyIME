@@ -56,7 +56,7 @@ object FileLogger {
         ACTIVE_NAME.matches(name) && name.startsWith("kime_${fileDateFormat.format(today)}")
     
     fun init(context: Context) {
-        if (isInitialized) return
+        if (com.kingzcheung.xime.PrivacyEdition.leanRuntime || isInitialized) return
         try {
             logsDir = File(context.filesDir, "logs")
             if (!logsDir!!.exists()) {
@@ -173,6 +173,7 @@ object FileLogger {
     
     fun w(tag: String, message: String, throwable: Throwable? = null) {
         Log.w(tag, message, throwable)
+        if (!isInitialized) return
         val fullMessage = if (throwable != null) {
             "$message\n${throwable.stackTraceToString()}"
         } else {
@@ -183,6 +184,7 @@ object FileLogger {
     
     fun e(tag: String, message: String, throwable: Throwable? = null) {
         Log.e(tag, message, throwable)
+        if (!isInitialized) return
         val fullMessage = if (throwable != null) {
             "$message\n${throwable.stackTraceToString()}"
         } else {
@@ -193,6 +195,7 @@ object FileLogger {
     
     fun wtf(tag: String, message: String, throwable: Throwable? = null) {
         Log.wtf(tag, message, throwable)
+        if (!isInitialized) return
         val fullMessage = if (throwable != null) {
             "$message\n${throwable.stackTraceToString()}"
         } else {

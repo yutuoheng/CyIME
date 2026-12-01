@@ -86,6 +86,7 @@ object WindowsDevices {
         if (::context.isInitialized) return
         context = value.applicationContext
         DeviceHost.initialize(context)
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) { _status.value = "离线版不支持设备同步"; return }
         try {
             val list = prefs.getString("peers", null)?.let { stored ->
                 val array = JSONArray(requireNotNull(SecureValueCipher.decrypt(stored)))
@@ -128,7 +129,7 @@ object WindowsDevices {
     }
 
     /** Settings page: look for nearby devices and check the saved ones now. */
-    fun start() { startDiscovery(); startMonitor(); reconnect.trySend(Unit) }
+    fun start() { if (com.kingzcheung.xime.PrivacyEdition.enabled) return; startDiscovery(); startMonitor(); reconnect.trySend(Unit) }
 
     /** mDNS runs only on the settings page, or for 10 s after a saved device stopped answering. */
     private fun discoverBriefly() {
@@ -355,6 +356,7 @@ object WindowsDevices {
      * 旧版电脑不会推送，仍在键盘显示时照旧查询。收起（设置页也没开）就全部停掉。
      */
     fun setKeyboardShown(shown: Boolean): Boolean {
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return false
         keyboardShown = shown
         if (!shown) { stopIfUnused(); return false }
         val due = catchUpDue || _needsPolling.value
@@ -363,7 +365,7 @@ object WindowsDevices {
         if (due) reconnect.trySend(Unit)
         return due
     }
-    fun connectNow() { startMonitor(); reconnect.trySend(Unit) }
+    fun connectNow() { if (com.kingzcheung.xime.PrivacyEdition.enabled) return; startMonitor(); reconnect.trySend(Unit) }
     private fun discoveryFailed(message: String) {
         stopDiscovery(); _status.value = message
         val wait = longArrayOf(1000, 3000, 8000, 15000, 30000, 60000)[discoveryFailures.coerceAtMost(5)]

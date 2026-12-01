@@ -222,7 +222,7 @@ fun SettingsMainContent(
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
-                    SettingsItem(
+                    if (!com.kingzcheung.xime.PrivacyEdition.minimalLanguages) SettingsItem(
                         icon = Icons.TwoTone.Tune,
                         title = stringResource(R.string.item_setup_guide_title), searchKey = "按设备推荐配置",
                         subtitle = stringResource(R.string.item_setup_guide_summary),
@@ -336,37 +336,39 @@ fun SettingsMainContent(
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
-                    // 首页这一行右边就是语音开关，点开关直接开关语音，点行进语音页（用户 10-20 要求恢复）。
-                    var sttEnabled by remember(entryStatus.sttEnabled) { mutableStateOf(entryStatus.sttEnabled) }
-                    SettingsToggleItem(
-                        icon = Icons.TwoTone.GraphicEq,
-                        title = stringResource(R.string.item_speech_title), searchKey = "语音转文本",
-                        subtitle = stringResource(R.string.item_speech_summary),
-                        checked = sttEnabled,
-                        showArrow = true,
-                        onClick = onNavigateToSpeechToText,
-                        onCheckedChange = { enabled ->
-                            sttEnabled = enabled
-                            SettingsPreferences.setSttEnabled(context, enabled)
-                        }
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 56.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
-                    SettingsItem(
-                        icon = Icons.TwoTone.Draw,
-                        title = stringResource(R.string.item_handwriting_title), searchKey = "手写",
-                        subtitle = stringResource(R.string.item_handwriting_summary),
-                        onClick = { onNavigateToRoute(SettingsRoutes.Handwriting) },
-                        showArrow = true
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 56.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
+                    if (!com.kingzcheung.xime.PrivacyEdition.enabled) {
+                        // 首页这一行右边就是语音开关，点开关直接开关语音，点行进语音页（用户 10-20 要求恢复）。
+                        var sttEnabled by remember(entryStatus.sttEnabled) { mutableStateOf(entryStatus.sttEnabled) }
+                        SettingsToggleItem(
+                            icon = Icons.TwoTone.GraphicEq,
+                            title = stringResource(R.string.item_speech_title), searchKey = "语音转文本",
+                            subtitle = stringResource(R.string.item_speech_summary),
+                            checked = sttEnabled,
+                            showArrow = true,
+                            onClick = onNavigateToSpeechToText,
+                            onCheckedChange = { enabled ->
+                                sttEnabled = enabled
+                                SettingsPreferences.setSttEnabled(context, enabled)
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 56.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+                        SettingsItem(
+                            icon = Icons.TwoTone.Draw,
+                            title = stringResource(R.string.item_handwriting_title), searchKey = "手写",
+                            subtitle = stringResource(R.string.item_handwriting_summary),
+                            onClick = { onNavigateToRoute(SettingsRoutes.Handwriting) },
+                            showArrow = true
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 56.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+                    }
                     TypingStatsSmartRow { onNavigateToRoute(SettingsRoutes.TypingStats) }
                 })
             }
@@ -385,18 +387,20 @@ fun SettingsMainContent(
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
-                    SettingsItem(
-                        icon = Icons.TwoTone.Storefront,
-                        title = stringResource(R.string.item_extensions_title), searchKey = "扩展",
-                        subtitle = stringResource(R.string.item_extensions_summary),
-                        onClick = onNavigateToMarket,
-                        showArrow = true
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 56.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
+                    if (!com.kingzcheung.xime.PrivacyEdition.enabled) {
+                        SettingsItem(
+                            icon = Icons.TwoTone.Storefront,
+                            title = stringResource(R.string.item_extensions_title), searchKey = "扩展",
+                            subtitle = stringResource(R.string.item_extensions_summary),
+                            onClick = onNavigateToMarket,
+                            showArrow = true
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 56.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+                    }
                     // 备份、性能与省电、界面语言收进「其他设置」（11-02「系统塞得太多了」）。
                     SettingsItem(
                         icon = Icons.TwoTone.MoreHoriz,

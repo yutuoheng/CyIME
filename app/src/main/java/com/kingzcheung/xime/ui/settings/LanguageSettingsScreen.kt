@@ -204,12 +204,12 @@ fun LanguageSettingsContent(onOpenSchemaResources: () -> Unit = {}, onOpenDouble
                         onClick = onImportSchema, showArrow = true)
                     SettingsItem(Icons.TwoTone.Inventory, "已安装的方案",
                         "启用、停用和排序输入方案", onClick = onOpenSchemaResources, showArrow = true)
-                    SettingsItem(Icons.TwoTone.ViewModule, "双拼方案",
+                    if (!com.kingzcheung.xime.PrivacyEdition.minimalLanguages) SettingsItem(Icons.TwoTone.ViewModule, "双拼方案",
                         "选择双拼方案，或自建方案", onClick = onOpenDoublePinyin, showArrow = true)
                 }
             }
             // 没写语言的导入方案（声笔等，GitHub #86）：在这里选一次语言，字母布局、语音、手写跟着走。
-            val unlabeled = profilesState.allSchemas.filter { it.languageAssignable }
+            val unlabeled = profilesState.allSchemas.filter { it.languageAssignable && com.kingzcheung.xime.PrivacyEdition.allowsProfile(it.schemaId) }
             if (unlabeled.isNotEmpty()) item(key = "imported-schema-language") {
                 var picking by remember { mutableStateOf<SchemaMeta?>(null) }
                 SettingsSection(title = "导入方案的语言") {

@@ -157,7 +157,7 @@ val prepareJapaneseDictionaries by tasks.registering {
         }
     }
 }
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareJapaneseDictionaries) }
+if (!(providers.gradleProperty("privacyMinimalLanguages").orNull == "true")) tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareJapaneseDictionaries) }
 
 // libCyAzooKey.so, built by tools/azookey/build-android.sh (Swift has no x86 32-bit Android target;
 // there the translator finds no library and the romaji is shown unconverted).
@@ -230,4 +230,4 @@ val prepareAzooKeyLibraries by tasks.registering {
         }
     }
 }
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareAzooKeyLibraries) }
+if (!(providers.gradleProperty("privacyMinimalLanguages").orNull == "true")) tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareAzooKeyLibraries) }

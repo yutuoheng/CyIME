@@ -699,6 +699,8 @@ internal fun SettingsSearchResults(query: String, onOpen: (SettingsSearchEntry) 
     val results = withJapaneseState(withCaptionPluginState(searchSettings(query, english = english),
         com.kingzcheung.xime.ui.caption.CaptionPlugin.isActive(context)),
         com.kingzcheung.xime.settings.LanguagePreferences.japaneseOn(context))
+        .filter { com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(it.target) }
+        .filterNot { com.kingzcheung.xime.PrivacyEdition.leanRuntime && (it.title.contains("敏感内容") || it.title.contains("验证码发到其他设备") || it.title.contains("开屏广告")) }
     if (results.isEmpty()) {
         Text("没有找到「$query」相关的设置", style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))

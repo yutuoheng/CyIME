@@ -84,7 +84,7 @@ internal fun VerificationCodeSettingsCard(enabled: Boolean, denied: Boolean,
                 enabled, onToggle)
             if (denied) Text("未获得短信权限。请在系统设置 → 应用 → CyIME → 权限里允许接收短信，再回到这里。",
                 modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
-            SettingsToggleItem(Icons.TwoTone.Devices, "验证码发到其他设备",
+            if (!com.kingzcheung.xime.PrivacyEdition.enabled) SettingsToggleItem(Icons.TwoTone.Devices, "验证码发到其他设备",
                 "只发给已配对的设备，不进历史，3 分钟后清除",
                 sendToDevices && sendLock == null, onSendToDevices, lockMessage = sendLock)
         }

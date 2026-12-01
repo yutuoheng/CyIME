@@ -51,10 +51,10 @@ object ModelAutoUpdater {
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, true)
+    fun isEnabled(context: Context): Boolean = !com.kingzcheung.xime.PrivacyEdition.enabled && prefs(context).getBoolean(KEY_ENABLED, true)
 
     fun setEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
+        prefs(context).edit().putBoolean(KEY_ENABLED, enabled && !com.kingzcheung.xime.PrivacyEdition.enabled).apply()
         if (enabled) start(context, force = true)
     }
 
@@ -138,6 +138,7 @@ object ModelAutoUpdater {
 
     /** 应用启动、网络变化时调用；不在 Wi-Fi、关掉了或刚查过时直接返回。 */
     fun start(context: Context, force: Boolean = false) {
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return
         val app = context.applicationContext
         val now = SystemClock.elapsedRealtime()
         // 网络回调很频繁：内存里先挡一道，不用每次都读设置、查网络。

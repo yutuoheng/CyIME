@@ -8,4 +8,4 @@ val prepareBuiltinClipboardSync by tasks.registering(Zip::class) {
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }
-tasks.named("preBuild").configure { dependsOn(prepareBuiltinClipboardSync) }
+if (!(providers.gradleProperty("privacyLeanRuntime").orNull == "true")) tasks.named("preBuild").configure { dependsOn(prepareBuiltinClipboardSync) }

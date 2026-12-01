@@ -24,6 +24,18 @@ object PluginManager {
 
     private const val TAG = "PluginManager"
 
+    // Application selects the policy before framework initialization. No runtime
+    // setting or imported plugin can turn execution back on for this process.
+    @Volatile
+    var externalPluginsAllowed: Boolean = true
+        private set
+
+    @Synchronized
+    fun disableExternalPlugins() {
+        check(frameworkContext == null) { "Set plugin policy before initialization" }
+        externalPluginsAllowed = false
+    }
+
     fun interface PluginConfigStoreFactory {
         fun create(application: Application, pluginId: String): PluginConfigStore
     }
@@ -116,7 +128,7 @@ object PluginManager {
         }
 
         Log.d(TAG, "Starting initialization...")
-        PluginCrashHandler.initialize(context)
+        if (externalPluginsAllowed) PluginCrashHandler.initialize(context)
         frameworkContext = PluginFrameworkContext(context)
         
         requireContext().initState.value = InitState.INITIALIZING
@@ -150,6 +162,7 @@ object PluginManager {
     }
 
     suspend fun launchPlugin(pluginId: String): Boolean {
+        if (!externalPluginsAllowed) return false
         val result = requireContext().lifecycleManager.launchPlugin(pluginId)
         updateFlows()
         return result
@@ -169,6 +182,7 @@ object PluginManager {
     }
 
     suspend fun loadEnabledPlugins(): Int {
+        if (!externalPluginsAllowed) return 0
         Log.d(TAG, "loadEnabledPlugins called")
         val result = requireContext().lifecycleManager.loadEnabledPlugins()
         updateFlows()
@@ -178,7 +192,7 @@ object PluginManager {
 
     /** 设置页用的临时实例，见 [PluginLifecycleManager.openForSettings]。 */
     fun openForSettings(pluginId: String): IPluginEntryClass? =
-        runCatching { requireContext().lifecycleManager.openForSettings(pluginId) }.getOrNull()
+        if (!externalPluginsAllowed) null else runCatching { requireContext().lifecycleManager.openForSettings(pluginId) }.getOrNull()
 
     fun getPluginInstance(pluginId: String): IPluginEntryClass? {
         return requireContext().pluginInstances[pluginId]
@@ -193,6 +207,7 @@ object PluginManager {
     }
 
     fun getAllInstallPlugins(): List<PluginInfo> {
+        if (!externalPluginsAllowed) return emptyList()
         return requireContext().xmlManager.getAllPlugins()
     }
 
@@ -203,6 +218,7 @@ object PluginManager {
      * @return 成功投递（进入通道）的实例数。
      */
     fun dispatchEvent(event: com.kingzcheung.xime.plugin.core.lua.PluginEvent): Int {
+        if (!externalPluginsAllowed) return 0
         val context = frameworkContext ?: return 0
         var delivered = 0
         for ((_, loaded) in context.loadedPlugins) {
@@ -222,6 +238,7 @@ object PluginManager {
     }
 
     suspend fun setPluginEnabled(pluginId: String, enabled: Boolean): Boolean {
+        if (!externalPluginsAllowed && enabled) return false
         return try {
             val pluginInfo = requireContext().xmlManager.getPluginById(pluginId) ?: return false
             com.kingzcheung.xime.plugin.core.config.PluginEnablementStore.setEnabled(requireContext().application, pluginId, enabled)

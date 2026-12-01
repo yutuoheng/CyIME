@@ -135,4 +135,4 @@ val prepareStrokeDictionary by tasks.registering {
         File(root, "stroke_phrase.dict.yaml").writeText(table.toString())
     }
 }
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareStrokeDictionary) }
+if (!(providers.gradleProperty("privacyMinimalLanguages").orNull == "true")) tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareStrokeDictionary) }

@@ -1324,6 +1324,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     }
     
     private fun initSpeechRecognition() {
+        if (com.kingzcheung.xime.PrivacyEdition.leanRuntime) return
         voiceRecognitionHandler.initialize()
         serviceScope.launch {
             androidx.compose.runtime.snapshotFlow { uiState.value.voiceKeyboardLanguages }.collect {
@@ -4965,7 +4966,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
      * 和点麦克风走同一条路；已经在语音中、或这个输入框不许语音时不开。
      */
     private fun startVoiceAfterPermission() {
-        if (settingsPreviewEditor) return
+        if (com.kingzcheung.xime.PrivacyEdition.leanRuntime || settingsPreviewEditor) return
         if (!com.kingzcheung.xime.util.PermissionHelper.takeVoiceAfterGrant(this)) return
         mainHandler.post {
             if (!settingsPreviewEditor && !uiState.value.isVoiceMode) keyboardCallbacks?.onVoiceStickyToggle?.invoke()
@@ -4973,7 +4974,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     }
 
     private fun openPendingOcrPanel() {
-        if (settingsPreviewEditor) return
+        if (com.kingzcheung.xime.PrivacyEdition.leanRuntime || settingsPreviewEditor) return
         if (com.kingzcheung.xime.ocr.DocumentOcrActivity.takePending()) {
             showScreenKeyboardFromHardware(OverlayRoute.Ocr)
             keyboardViewModel.showOverlay(OverlayRoute.Ocr)

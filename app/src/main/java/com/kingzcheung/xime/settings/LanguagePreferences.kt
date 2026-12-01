@@ -9,6 +9,7 @@ object LanguagePreferences {
     /** 开关语言后的后台准备做完时改一次：键盘据此重读方案列表，语言键马上带上刚编译好的语言。 */
     const val SCHEMAS_READY_KEY = "language_schemas_ready_at"
     fun enabled(context: Context): Set<InputLanguage> {
+        if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) return setOf(InputLanguage.CHINESE, InputLanguage.ENGLISH)
         val prefs = SettingsPreferences.getPrefsPublic(context)
         val stored = prefs.getStringSet(KEY, null)
         // Imported profiles without language metadata remain usable, without pretending to be Chinese.
@@ -56,6 +57,7 @@ object LanguagePreferences {
 
     /** English always remains available; language switches never delete dictionaries. */
     fun save(context: Context, language: InputLanguage, enabled: Boolean) {
+        if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) return
         require(language != InputLanguage.ENGLISH && language != InputLanguage.UNSPECIFIED)
         val before = this.enabled(context)
         val next = before.toMutableSet().apply { if (enabled) add(language) else remove(language) }

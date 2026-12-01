@@ -13,7 +13,8 @@ object InputModes {
     const val ORDER_KEY = "input_mode_order"
     private const val LANGUAGE_ORDER_KEY = "input_language_order"
     /** 字母排列（QWJRTK、Cyletix10、Colemak、Typewise、自定义布局）不在这里：没排过序时它们排在各语言最后。 */
-    val defaultModeOrder = listOf("rime_ice", "t9_pinyin", "double_pinyin_flypy", "pinyin_14jian", "japanese", "japanese_kana", ENGLISH, ENGLISH_WORDS) + LetterLanguage.schemaIds
+    val defaultModeOrder = if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) listOf("t9_pinyin", "rime_ice", ENGLISH, ENGLISH_WORDS)
+        else listOf("rime_ice", "t9_pinyin", "double_pinyin_flypy", "pinyin_14jian", "japanese", "japanese_kana", ENGLISH, ENGLISH_WORDS) + LetterLanguage.schemaIds
 
     /** Languages without a saved position: Chinese, then English, then the rest (Japanese never jumps ahead of English). */
     private val defaultLanguageOrder: List<InputLanguage>
@@ -158,13 +159,14 @@ object InputModes {
     fun selectProfile(context: Context, entry: SchemaInfo) = selectProfile(context, entry.schemaId, entry.profile.language)
 
     fun selectProfile(context: Context, schemaId: String, language: InputLanguage = languageOf(schemaId)) {
+        if (!com.kingzcheung.xime.PrivacyEdition.allowsProfile(schemaId)) return
         OrientationLayouts.record(context, language, schemaId, rememberedModes(context)[language])
         SettingsPreferences.getPrefsPublic(context).edit()
             .putString("selected_input_profile_${language.id}", schemaId).apply()
     }
 
     fun rememberMode(context: Context, schemaId: String, language: InputLanguage = languageOf(schemaId)) {
-        if (schemaId.isBlank() || schemaId == ENGLISH) return
+        if (schemaId.isBlank() || schemaId == ENGLISH || !com.kingzcheung.xime.PrivacyEdition.allowsProfile(schemaId)) return
         SettingsPreferences.getPrefsPublic(context).edit()
             .putString("last_input_mode_${language.id}", schemaId).apply()
     }

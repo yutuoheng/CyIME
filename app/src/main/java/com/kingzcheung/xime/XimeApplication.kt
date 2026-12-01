@@ -47,6 +47,7 @@ class XimeApplication : Application(), ImageLoaderFactory {
     
     override fun onCreate() {
         super.onCreate()
+        if (PrivacyEdition.leanRuntime) PluginManager.disableExternalPlugins()
 
         FileLogger.fileHeader = com.kingzcheung.xime.platform.AndroidPlatform.diagnosticHeader(
             "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
@@ -68,7 +69,7 @@ class XimeApplication : Application(), ImageLoaderFactory {
         if (processName != packageName) return
         SettingsPreferences.initializeIncognitoForVersion(this, BuildConfig.VERSION_CODE)
         // 上次为什么结束（被划掉、被清理、崩溃）写进日志，见 LastProcessExit。问系统要走一次跨进程调用，放后台。
-        if (com.kingzcheung.xime.platform.AndroidPlatform.processExitReasons) applicationScope.launch {
+        if (!PrivacyEdition.leanRuntime && com.kingzcheung.xime.platform.AndroidPlatform.processExitReasons) applicationScope.launch {
             com.kingzcheung.xime.platform.LastProcessExit.log(this@XimeApplication)
         }
         // 键盘和设置页都收起后把用完的 Java 堆还给系统（见 HeapReclaim）。
@@ -85,9 +86,9 @@ class XimeApplication : Application(), ImageLoaderFactory {
         com.kingzcheung.xime.settings.StorageHousekeeping.sweepAtStartup(this, applicationScope)
         com.kingzcheung.xime.model.DeviceDefaults.initialize(this)
         // 网上模型目录存在本机的那份（没联网读过时没有，不花时间）：先于词库准备、自动更新认出已换上的新版模型。
-        runCatching { com.kingzcheung.xime.model.ModelManager.loadCachedRemote(this) }
+        if (!PrivacyEdition.enabled) runCatching { com.kingzcheung.xime.model.ModelManager.loadCachedRemote(this) }
         com.kingzcheung.xime.settings.LanguagePreferences.initialize(this)
-        com.kingzcheung.xime.update.AppUpdater.init(this)
+        if (!PrivacyEdition.enabled) com.kingzcheung.xime.update.AppUpdater.init(this)
         com.kingzcheung.xime.ui.theme.VisualStyles.current = SettingsPreferences.getVisualStyle(this)
         com.kingzcheung.xime.ui.theme.KeyShapes.current = SettingsPreferences.getKeyShape(this)
         com.kingzcheung.xime.ui.theme.IconAppearance.reload(this)
@@ -100,35 +101,38 @@ class XimeApplication : Application(), ImageLoaderFactory {
         AppFonts.initialize(this)
 
         val isDebug = BuildConfig.DEBUG
-        PluginManager.configStoreFactory =
-            PluginManager.PluginConfigStoreFactory { app, pluginId ->
-                PluginConfigStoreImpl(app, pluginId)
+        if (!PrivacyEdition.leanRuntime) {
+            PluginManager.configStoreFactory =
+                PluginManager.PluginConfigStoreFactory { app, pluginId ->
+                    PluginConfigStoreImpl(app, pluginId)
+                }
+            PluginManager.wsHostApiFactory = { pluginId ->
+                com.kingzcheung.xime.plugin.ws.WsHostApiImpl(this, pluginId)
             }
-        PluginManager.wsHostApiFactory = { pluginId ->
-            com.kingzcheung.xime.plugin.ws.WsHostApiImpl(this, pluginId)
-        }
-        PluginManager.httpHostApiFactory = { pluginId ->
-            com.kingzcheung.xime.plugin.http.HttpHostApiImpl(this, pluginId)
-        }
-        PluginManager.sseHostApiFactory = { pluginId ->
-            com.kingzcheung.xime.plugin.http.SseHostApiImpl(this, pluginId)
-        }
-        PluginManager.cryptoHostApiFactory = {
-            com.kingzcheung.xime.plugin.crypto.CryptoHostApiImpl()
-        }
-        PluginManager.quickSendHostApiFactory = { _ ->
-            com.kingzcheung.xime.plugin.QuickSendHostApiImpl()
-        }
-        PluginManager.clipboardHostApiFactory = { _ ->
-            com.kingzcheung.xime.plugin.ClipboardHostApiImpl(this)
-        }
-        PluginManager.offlineTranslateHostApiFactory = { _ ->
-            com.kingzcheung.xime.translate.OfflineTranslateHostApiImpl(this)
+            PluginManager.httpHostApiFactory = { pluginId ->
+                com.kingzcheung.xime.plugin.http.HttpHostApiImpl(this, pluginId)
+            }
+            PluginManager.sseHostApiFactory = { pluginId ->
+                com.kingzcheung.xime.plugin.http.SseHostApiImpl(this, pluginId)
+            }
+            PluginManager.cryptoHostApiFactory = {
+                com.kingzcheung.xime.plugin.crypto.CryptoHostApiImpl()
+            }
+            PluginManager.quickSendHostApiFactory = { _ ->
+                com.kingzcheung.xime.plugin.QuickSendHostApiImpl()
+            }
+            PluginManager.clipboardHostApiFactory = { _ ->
+                com.kingzcheung.xime.plugin.ClipboardHostApiImpl(this)
+            }
+            PluginManager.offlineTranslateHostApiFactory = { _ ->
+                com.kingzcheung.xime.translate.OfflineTranslateHostApiImpl(this)
+            }
         }
         com.kingzcheung.xime.clipboard.sync.WindowsDevices.initialize(this)
         PluginManager.initialize(this) {
+            if (PrivacyEdition.leanRuntime) return@initialize
             // Available offline in Release too. Preserve existing installs and configuration.
-            if (!PluginManager.installPluginFromAssets(
+            if (!PrivacyEdition.enabled && !PluginManager.installPluginFromAssets(
                 "builtin-plugins/windows-clipboard.xipk", forceOverwrite = false
             )) Log.e("XimeApplication", "内置 Windows 剪贴板同步初始化失败")
             if (isDebug) {
@@ -139,17 +143,17 @@ class XimeApplication : Application(), ImageLoaderFactory {
             // 装着的翻译、字幕这些随包插件比安装包里的旧：直接用包里的升级。
             com.kingzcheung.xime.settings.XimeIndexSource.updateBundledPlugins(this@XimeApplication)
             // 字幕是插件：用过字幕的老用户升级时自动装上；每次启动按插件状态放出或收起字幕的入口。
-            com.kingzcheung.xime.ui.caption.CaptionPlugin.migrateOnce(this@XimeApplication)
+            if (!PrivacyEdition.enabled) com.kingzcheung.xime.ui.caption.CaptionPlugin.migrateOnce(this@XimeApplication)
             // 日语也是插件（11-11）：开着日语的老用户升级时自动装上，轻量版缺的引擎马上补下载。
-            com.kingzcheung.xime.settings.JapanesePlugin.migrateOnce(this@XimeApplication)
+            if (!PrivacyEdition.enabled) com.kingzcheung.xime.settings.JapanesePlugin.migrateOnce(this@XimeApplication)
         }
         // 轻量版不带生僻字手写模板（1.16）：下过手写模型的老用户升级后马上补下。
-        applicationScope.launch {
+        if (!PrivacyEdition.enabled) applicationScope.launch {
             runCatching { com.kingzcheung.xime.handwriting.HandwritingRarePack.migrateOnce(this@XimeApplication) }
                 .onFailure { FileLogger.e(TAG, "生僻字手写模板补下载失败", it) }
         }
         
-        ExtensionManager.initialize(this)
+        if (!PrivacyEdition.leanRuntime) ExtensionManager.initialize(this)
 
         // 从 xime.yaml 加载配色方案
         KeyboardThemes.initFromConfig(this)
