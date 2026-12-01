@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json
+language: zh-CN
+enable_free_tier: true
+reviews:
+  profile: assertive
+  high_level_summary: true
+  high_level_summary_instructions: >
+    Prioritize changes affecting Chinese T9, English, offline predictions, privacy,
+    clipboard and SMS code reception. Clearly distinguish bugs from speculative risks.
+  request_changes_workflow: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: true
+    base_branches: ["^privacy$"]
+  path_instructions:
+    - path: "**/*"
+      instructions: >
+        Review against PRIVACY.md. Focus on real regressions and security issues rather
+        than style. Flag new networking, tracking, logging of typed text, clipboard
+        data or SMS codes, unexpected data sharing, or bypasses of the offline policy.
+        Preserve T9 model quality, English and mixed input, local learning, clipboard
+        images/pinning, local SMS suggestions and manual backup. Do not recommend
+        removing shared Rime dictionaries, ONNX or dependencies needed for these features.
+    - path: "**/AndroidManifest.xml"
+      instructions: >
+        Flag any added permissions, exported component, accessibility service, backup
+        or device-transfer rule, or unintended change to package identity. The final
+        merged APK must have no INTERNET permission. Keep RECEIVE_SMS for local OTP.
+    - path: "**/*.kt"
+      instructions: >
+        Check initialization, imported preferences, old data migrations, lifecycle,
+        plugin installation/loading, permission gates and disabled native library calls.
+        Check that upgrade/fresh install can deploy Rime and switch between Chinese and English.
+    - path: "**/*.gradle.kts"
+      instructions: >
+        Check changes to third-party dependencies, download URLs, checksum validation,
+        build type flags, generated asset manifests, ABI and packaging exclusions.
+        Verify full T9 model and its shared input dependencies remain available.
+    - path: ".github/workflows/**"
+      instructions: >
+        Treat any modification of CI, tokens, signing, checkout refs, event triggers,
+        artifact verification or permissions as high risk. Never expose signing secrets
+        to a PR or an unreviewed upstream branch. Do not weaken privacy verification.
+    - path: "scripts/**"
+      instructions: >
+        Treat weakened verification, unsafe shell interpolation, untrusted execution,
+        history rewrites and automatic merging as high risk. Ensure checks fail closed.
+chat:
+  auto_reply: true

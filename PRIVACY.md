@@ -96,7 +96,13 @@ constitute a full dependency or privacy audit.
 
 ## Upstream maintenance
 
-Keep main tracking upstream; propose changes to privacy in a separate branch/PR.
+See [UPSTREAM-SYNC.md](UPSTREAM-SYNC.md) for setup, manual dry runs, conflict
+recovery and review requirements. The sync automation only fast-forwards main
+and opens candidate PRs from privacy; it never updates privacy itself.
+Only stable Android releases are proposed weekly (or on manual request).
+Use merge commits, not squash or rebase, for update PRs. Keep the official
+upstream history in main and preserve fork automation/policy in privacy.
+
 Do not merge unreviewed upstream CI, dependency or permission changes.
 Preserve privacy-only overlays and separate commits. Review new permissions,
 dependencies, exported components, data flow, backups and update scripts.
@@ -113,4 +119,4 @@ checksum. If uncertain or tests fail, keep the last known-good version.
 - Review new dependencies and code before signing.
 - Test fresh install, keyboard activation, upgrade, themes and local export/import.
 
-These changes have not yet been built or device-tested. Keep the last known-good APK until the CI and phone tests pass.
+The initial lean build was compiled and accepted by its owner. Every subsequent update still requires CI and phone validation; retain the last known-good APK.

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: privacy-build-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  # Cancel superseded PR builds, not approved formal signing jobs.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -43,6 +48,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build
           chmod +x gradlew
+
+      - name: Check sync script syntax
+        run: bash -n scripts/sync-upstream.sh
 
       - name: Test privacy resource verifier
         run: python3 -m unittest discover -s privacy/tests -p 'test_*.py'
