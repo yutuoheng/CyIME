@@ -1,0 +1,103 @@
+name: Build CyIME Privacy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install NDK
+        run: |
+          sdkmanager "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> $GITHUB_ENV
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/29.0.14206865" >> $GITHUB_ENV
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+          chmod +x gradlew
+
+      - name: Download native dependencies
+        run: ./gradlew downloadOnnx --no-daemon
+
+      - name: Build offline full APK
+        run: |
+          ./gradlew assembleOffline \
+            -PbundleModels=true \
+            -PpythonExecutable=python3 \
+            --no-daemon
+
+      - name: Verify and sign test APK
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK=$(find app/build/outputs/apk/offline \
+            -name '*full*arm64-v8a.apk' \
+            -type f -print -quit)
+
+          test -n "$APK"
+
+          TOOLS=$(dirname "$(find "$ANDROID_HOME/build-tools" \
+            -name apksigner | sort -V | tail -1)")
+
+          "$TOOLS/aapt" dump permissions "$APK" > permissions.txt
+          cat permissions.txt
+
+          if grep -Fq 'android.permission.INTERNET' permissions.txt; then
+            echo "ERROR: INTERNET permission detected"
+            exit 1
+          fi
+
+          keytool -genkeypair \
+            -keystore "$RUNNER_TEMP/test.jks" \
+            -storepass testonly123 \
+            -keypass testonly123 \
+            -alias cyime-test \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=CyIME Privacy Test"
+
+          "$TOOLS/apksigner" sign \
+            --ks "$RUNNER_TEMP/test.jks" \
+            --ks-pass pass:testonly123 \
+            --out CyIME-Privacy-Test.apk \
+            "$APK"
+
+          "$TOOLS/apksigner" verify \
+            --verbose CyIME-Privacy-Test.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: CyIME-Privacy-Test
+          path: |
+            CyIME-Privacy-Test.apk
+            permissions.txt
+          retention-days: 7
