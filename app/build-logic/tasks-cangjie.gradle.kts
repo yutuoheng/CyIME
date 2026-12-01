@@ -146,4 +146,4 @@ val prepareCangjieDictionary by tasks.registering {
         File(root, "cyime_quick.dict.yaml").writeText(quick.toString())
     }
 }
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareCangjieDictionary) }
+if (!(providers.gradleProperty("privacyMinimalLanguages").orNull == "true")) tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareCangjieDictionary) }

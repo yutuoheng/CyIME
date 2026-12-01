@@ -25,11 +25,19 @@ apply(from = "build-logic/tasks-cangjie.gradle.kts")
 apply(from = "build-logic/tasks-t9-grammar.gradle.kts")
 apply(from = "build-logic/tasks-rime-manifest.gradle.kts")
 
+// Fork build switches. Off by default; the privacy workflow explicitly enables them.
+val privacyArm64Only = providers.gradleProperty("privacyArm64Only").orNull == "true"
+val privacyMinimalLanguages = providers.gradleProperty("privacyMinimalLanguages").orNull == "true"
+val privacyLeanRuntime = providers.gradleProperty("privacyLeanRuntime").orNull == "true"
+val privacyExcludedRimeAssets = rootProject.file("privacy/excluded-rime-assets.txt")
+    .readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+val targetAbis = if (privacyArm64Only) listOf("arm64-v8a") else listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+
 val preparePluginMarket by tasks.registering(Sync::class) {
     from(rootProject.file("store/plugins")) { into("plugin-market") }
     into(layout.buildDirectory.dir("generated/plugin-market-assets"))
 }
-tasks.named("preBuild").configure { dependsOn(preparePluginMarket) }
+if (!privacyLeanRuntime) tasks.named("preBuild").configure { dependsOn(preparePluginMarket) }
 
 // 关于 › 更新内容：发 Release 用的 docs/<x.y.z>.md 一起打进安装包，看说明不联网。
 val prepareReleaseNotes by tasks.registering(Sync::class) {
@@ -67,24 +75,24 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.kingzcheung.xime"
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/plugin-market-assets").get().asFile)
+    if (!privacyLeanRuntime) sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/plugin-market-assets").get().asFile)
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/release-notes-assets").get().asFile)
     if (providers.gradleProperty("bundleModels").orNull == "true") {
         sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/bundled-model-assets").get().asFile)
     }
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/japanese-azookey-assets").get().asFile)
+    if (!privacyMinimalLanguages) sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/japanese-azookey-assets").get().asFile)
     // libCyAzooKey.so per ABI (tasks-japanese.gradle.kts), loaded by the Japanese Rime translator.
-    sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/azookey-jniLibs").get().asFile)
+    if (!privacyMinimalLanguages) sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/azookey-jniLibs").get().asFile)
     // libcytranslate.so (arm64-v8a, x86_64; tasks-offline-translate.gradle.kts): offline translation engine.
-    sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/translate-jniLibs").get().asFile)
+    if (!privacyLeanRuntime) sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/translate-jniLibs").get().asFile)
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/chinese-assets").get().asFile)
     // association/dict-words-v1.gz (tasks-word-association.gradle.kts): what follows a whole word, for the association bar.
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/word-association-assets").get().asFile)
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/stroke-assets").get().asFile)
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/cangjie-assets").get().asFile)
+    if (!privacyMinimalLanguages) sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/stroke-assets").get().asFile)
+    if (!privacyMinimalLanguages) sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/cangjie-assets").get().asFile)
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/rime-manifest").get().asFile)
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/speech-assets").get().asFile)
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/builtin-sync-assets").get().asFile)
+    if (!privacyLeanRuntime) sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/speech-assets").get().asFile)
+    if (!privacyLeanRuntime) sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/builtin-sync-assets").get().asFile)
     compileSdk = libs.versions.androidCompileSdk.get().toInt()
 
     // JVM 单测中未 mock 的 Android 框架方法（如 android.util.Log）返回默认值而非抛异常，
@@ -115,7 +123,7 @@ android {
 
         // NDK 配置
         ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            abiFilters += targetAbis
         }
 
         // 构建信息
@@ -123,6 +131,8 @@ android {
         buildConfigField("boolean", "BUNDLED_MODELS", (providers.gradleProperty("bundleModels").orNull == "true").toString())
         // The elder package (elder-pack-spec.md); other bundled-model builds such as the friend package keep normal behaviour.
         buildConfigField("boolean", "ELDER", (providers.gradleProperty("elderEdition").orNull == "true").toString())
+        buildConfigField("boolean", "PRIVACY_MINIMAL_LANGUAGES", privacyMinimalLanguages.toString())
+        buildConfigField("boolean", "PRIVACY_LEAN_RUNTIME", privacyLeanRuntime.toString())
         // Developer-only features (handwriting training / capture): only the packager's 装到我的设备 preset (-PdevTools=true)
         // and debug builds show them; public, elder and friend packages never do.
         buildConfigField("boolean", "DEV_TOOLS", (providers.gradleProperty("devTools").orNull == "true").toString())
@@ -258,6 +268,17 @@ android {
         listOf("<dir>rime_japanese", "<dir>azookey", "<dir>rime_letters").forEach { androidResources.ignoreAssetsPatterns.add(it) }
         packaging.jniLibs.excludes.add("**/libCyAzooKey.so")
     }
+    if (privacyMinimalLanguages) {
+        (listOf("<dir>rime_japanese", "<dir>azookey", "<dir>rime_letters") + privacyExcludedRimeAssets)
+            .forEach { androidResources.ignoreAssetsPatterns.add(it) }
+        packaging.jniLibs.excludes.add("**/libCyAzooKey.so")
+    }
+    if (privacyLeanRuntime) {
+        // Keep the AAR's compile-time Java/Kotlin API, but no unused speech JNI or translation engine.
+        // Do not exclude libonnxruntime.so: Rime itself links it.
+        packaging.jniLibs.excludes.addAll(listOf("**/libsherpa-onnx*.so", "**/libcytranslate.so"))
+        androidResources.ignoreAssetsPatterns.addAll(listOf("silero_vad.onnx", "windows-clipboard.xipk", "<dir>plugin-market"))
+    }
     ndkVersion = "29.0.14206865"
 
     // F-Droid 一致性验证：不在 APK 中写入依赖元数据（Dependency metadata 签名块）。
@@ -284,8 +305,8 @@ android {
         abi {
             isEnable = true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-            isUniversalApk = true
+            include(*targetAbis.toTypedArray())
+            isUniversalApk = !privacyArm64Only
         }
     }
 }

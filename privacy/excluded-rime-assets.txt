@@ -1,0 +1,13 @@
+# Exact filenames shared by APK packaging and bundled Rime manifest.
+# Keep all shared pinyin, English, correction, association and OpenCC assets.
+cyime_cangjie.schema.yaml
+cyime_cangjie.dict.yaml
+cyime_quick.schema.yaml
+cyime_quick.dict.yaml
+stroke.schema.yaml
+stroke.dict.yaml
+stroke_phrase.schema.yaml
+stroke_phrase.dict.yaml
+cyime_stroke_phrase.lua
+cyime_stroke_rank.lua
+cyime_stroke_wildcard.lua

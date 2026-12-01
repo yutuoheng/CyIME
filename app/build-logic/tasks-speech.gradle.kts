@@ -6,9 +6,11 @@ import java.util.zip.ZipEntry
 // Match ASRInput's runtime. Static ORT avoids replacing the IME/handwriting runtime.
 val speechAar = layout.buildDirectory.file("speech-runtime/sherpa-onnx-1.13.8.aar")
 val speechAssets = layout.buildDirectory.dir("generated/speech-assets")
+val privacyLeanSpeech = providers.gradleProperty("privacyLeanRuntime").orNull == "true"
 val prepareSpeechRuntime = tasks.register("prepareSpeechRuntime") {
     outputs.file(speechAar)
     outputs.dir(speechAssets)
+    inputs.property("privacyLeanRuntime", privacyLeanSpeech)
     doLast {
         fun fetch(url: String, file: File, sha: String) {
             fun digest() = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
@@ -38,7 +40,11 @@ val prepareSpeechRuntime = tasks.register("prepareSpeechRuntime") {
                 }
             }
         }
-        fetch("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+        // The speech API remains on the compile classpath; the privacy APK never uses VAD.
+        if (privacyLeanSpeech) {
+            speechAssets.get().asFile.deleteRecursively()
+            speechAssets.get().asFile.mkdirs()
+        } else fetch("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
             File(speechAssets.get().asFile, "speech/silero_vad.onnx"),
             "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6")
     }

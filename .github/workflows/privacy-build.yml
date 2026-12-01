@@ -66,6 +66,9 @@ jobs:
           ./gradlew assembleOffline \
             -PbundleModels=false \
             -PdevTools=false \
+            -PprivacyArm64Only=true \
+            -PprivacyMinimalLanguages=true \
+            -PprivacyLeanRuntime=true \
             -PpythonExecutable=python3 \
             --no-daemon
 

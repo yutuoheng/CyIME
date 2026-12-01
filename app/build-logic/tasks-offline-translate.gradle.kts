@@ -92,4 +92,4 @@ val prepareOfflineTranslateLibraries by tasks.registering {
         }
     }
 }
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareOfflineTranslateLibraries) }
+if (!(providers.gradleProperty("privacyLeanRuntime").orNull == "true")) tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(prepareOfflineTranslateLibraries) }

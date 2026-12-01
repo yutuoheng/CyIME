@@ -1,6 +1,9 @@
 import java.security.MessageDigest
 
 val manifestOutput = layout.buildDirectory.dir("generated/rime-manifest")
+val privacyMinimal = providers.gradleProperty("privacyMinimalLanguages").orNull == "true"
+val excludedFile = rootProject.file("privacy/excluded-rime-assets.txt")
+val excludedNames = excludedFile.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
 val roots = listOf(
     "rime_ice" to layout.buildDirectory.dir("generated/chinese-assets/rime_ice").get().asFile,
     "rime_chinese" to file("src/main/assets/rime_chinese"),
@@ -8,11 +11,17 @@ val roots = listOf(
     "rime_chinese" to layout.buildDirectory.dir("generated/cangjie-assets/rime_chinese").get().asFile,
     "rime_japanese" to file("src/main/assets/rime_japanese"),
     "rime_letters" to file("src/main/assets/rime_letters"),
-)
+).filterNot { (assetRoot, root) ->
+    privacyMinimal && (assetRoot in setOf("rime_japanese", "rime_letters") ||
+        root.parentFile.name in setOf("stroke-assets", "cangjie-assets"))
+}
 // The elder package leaves the Japanese and the letter-language (Spanish, German…) assets out of the APK, so out of the manifest too.
 val elder = providers.gradleProperty("elderEdition").orNull == "true"
 val prepareRimeManifest by tasks.registering {
-    dependsOn("prepareChineseDictionaries", "prepareStrokeDictionary", "prepareCangjieDictionary", "prepareJapaneseDictionaries")
+    dependsOn("prepareChineseDictionaries")
+    if (!privacyMinimal) dependsOn("prepareStrokeDictionary", "prepareCangjieDictionary", "prepareJapaneseDictionaries")
+    inputs.property("privacyMinimalLanguages", privacyMinimal)
+    inputs.file(excludedFile)
     inputs.property("elder", elder)
     inputs.files(roots.map { it.second })
     outputs.dir(manifestOutput)
@@ -20,6 +29,7 @@ val prepareRimeManifest by tasks.registering {
         val entries = sortedMapOf<String, String>()
         for ((assetRoot, root) in roots) if (!(elder && assetRoot in setOf("rime_japanese", "rime_letters"))) root.walkTopDown().filter { it.isFile }.forEach { source ->
             val relative = source.relativeTo(root).invariantSeparatorsPath
+            if (privacyMinimal && source.name in excludedNames) return@forEach
             // 长句重排已停用，两种包都不带这个模型（与 build.gradle.kts 的资源忽略规则一致）。
             if (assetRoot == "rime_chinese" && relative == "t9_sentence.onnx") return@forEach
             if (relative.endsWith(".md") || relative.startsWith("LICENSE") || relative.endsWith(".custom.yaml")) return@forEach
