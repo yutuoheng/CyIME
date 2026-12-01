@@ -45,10 +45,25 @@ jobs:
       - name: Download native dependencies
         run: ./gradlew downloadOnnx --no-daemon
 
-      - name: Build offline full APK
+      - name: Bundle full T9 phrase model
+        run: |
+          set -euo pipefail
+          MODEL="app/src/main/assets/rime_chinese/t9_ngram.lm"
+      
+          mkdir -p "$(dirname "$MODEL")"
+      
+          curl -fL --retry 3 \
+            "https://github.com/Cyletix/CyIME/releases/download/models/t9_ngram-v3-ls-tri-jue1105-c3.lm" \
+            -o "$MODEL"
+      
+          echo "8b2bc59bfeb961afb7f4e2338c64a1d19972f9be3bc8bf43afb3c164765b91bc  $MODEL" \
+            | sha256sum -c -
+      
+      - name: Build offline T9 APK
         run: |
           ./gradlew assembleOffline \
-            -PbundleModels=true \
+            -PbundleModels=false \
+            -PdevTools=false \
             -PpythonExecutable=python3 \
             --no-daemon
 
@@ -58,7 +73,7 @@ jobs:
           set -euo pipefail
 
           APK=$(find app/build/outputs/apk/offline \
-            -name '*full*arm64-v8a.apk' \
+            -name '*arm64-v8a.apk' \
             -type f -print -quit)
 
           test -n "$APK"
