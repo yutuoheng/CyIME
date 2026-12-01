@@ -15,7 +15,7 @@ enum class InputLanguage(val id: String, val displayName: String) {
          * The elder package offers only Chinese and English; see docs/development/elder-pack-spec.md.
          * 这个顺序就是各页列语言的默认顺序：中文、英文、日语，其余在后（用户 11-19：有的页面日语排在英语上面）。
          */
-        val supported = if (com.kingzcheung.xime.BuildConfig.ELDER) listOf(CHINESE, ENGLISH)
+        val supported = if (com.kingzcheung.xime.BuildConfig.ELDER || com.kingzcheung.xime.PrivacyEdition.minimalLanguages) listOf(CHINESE, ENGLISH)
             else listOf(CHINESE, ENGLISH, JAPANESE, SPANISH, GERMAN, FRENCH, ITALIAN, RUSSIAN, KOREAN, VIETNAMESE, MALAY)
         /**
          * Languages a shipped speech recognizer can transcribe. Of the [LetterLanguage]s only Korean has one:

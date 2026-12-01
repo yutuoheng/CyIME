@@ -1001,8 +1001,8 @@ object SchemaManager {
 
     internal fun fallbackNativeSchema(available: Set<String>): List<String> = listOfNotNull(
         CyimeInputDefaults.recommended.firstOrNull { it in available }
-            ?: available.firstOrNull { !CyimeInputDefaults.isDependency(it) && it != InputModes.ENGLISH }
-            ?: available.firstOrNull()
+            ?: available.firstOrNull { com.kingzcheung.xime.PrivacyEdition.allowsProfile(it) && !CyimeInputDefaults.isDependency(it) && it != InputModes.ENGLISH }
+            ?: available.firstOrNull { com.kingzcheung.xime.PrivacyEdition.allowsProfile(it) }
     )
 
     /** 部署过程中界面暂用内置列表，迁移只能读取用户实际保存的顺序。 */
@@ -1077,7 +1077,9 @@ object SchemaManager {
             .map { it.name.removeSuffix(".schema.yaml") }.toSet()
         // Rime 始终需要一个底层方案支撑固定英文模式；依赖方案不成为独立入口。
         val normalized = CyimeInputDefaults.withCompanions(CyimeInputDefaults.canonicalIds(requestedIds, available), available)
-        val schemaIds = normalized.ifEmpty { fallbackNativeSchema(available) }
+        val schemaIds = if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages && "t9_pinyin" in available)
+            (listOf("t9_pinyin") + normalized.filter { it in available }).distinct()
+        else normalized.ifEmpty { fallbackNativeSchema(available) }
         val customFile = getCustomYamlFile(context)
         var changed = !customFile.exists()
         if (!customFile.exists()) {

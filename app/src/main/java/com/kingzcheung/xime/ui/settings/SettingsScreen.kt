@@ -30,7 +30,7 @@ fun SettingsScreen(
     val navController = rememberNavController()
     val startDestination = if (initialRoute == "manage_dict") SettingsRoutes.Dictionary
     else if (initialRoute == "schema") SettingsRoutes.Schema
-    else if (initialRoute == "plugins") SettingsRoutes.Plugins
+    else if (initialRoute == "plugins" && com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(SettingsRoutes.Plugins)) SettingsRoutes.Plugins
     else SettingsRoutes.Main
 
     // Shortcuts enter the existing settings graph with Main underneath, so Back
@@ -39,13 +39,13 @@ fun SettingsScreen(
         // 键盘提示「缺手写模型」发的是 model_management，冷启动时也要落到模型页（以前只在设置已打开时才认）。
         val route = if (initialRoute == "model_management") SettingsRoutes.ModelLocal else initialRoute
         // 起始页已处理的几个之外，图里有的页面都可直接进（键盘菜单长按跳到对应设置）；不认识的留在首页。
-        if (route != null && route !in setOf(SettingsRoutes.Main, "manage_dict", SettingsRoutes.Schema, SettingsRoutes.Plugins)) {
+        if (route != null && com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(route) && route !in setOf(SettingsRoutes.Main, "manage_dict", SettingsRoutes.Schema, SettingsRoutes.Plugins)) {
             runCatching { navController.navigate(route) { launchSingleTop = true } }
         }
     }
 
     LaunchedEffect(initialPluginId) {
-        if (initialPluginId != null) {
+        if (initialPluginId != null && !com.kingzcheung.xime.PrivacyEdition.leanRuntime) {
             // 网络授权也从这里进：详情页有域名授权，也能点「设置」「卸载」；面板里的「设置」直接进设置页。
             navController.navigate(com.kingzcheung.xime.MainActivity.pluginLaunchRoute(initialPluginId, initialPluginSettings))
         }
@@ -58,6 +58,7 @@ fun SettingsScreen(
             "model_management" -> SettingsRoutes.ModelLocal
             else -> request.route
         }
+        if (!com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(destination)) return@LaunchedEffect
         if (destination == SettingsRoutes.Main) {
             // 冷启动直接进了方案、插件、词库时起始页不是首页：换成首页，不停在那一页。
             if (navController.graph.startDestinationRoute == SettingsRoutes.Main) {
@@ -139,7 +140,11 @@ fun SettingsScreen(
         }
         composable(SettingsRoutes.ChineseInput) { ChineseInputSettingsContent { navController.popBackStack() } }
         composable(SettingsRoutes.EnglishInput) { EnglishInputSettingsContent { navController.popBackStack() } }
-        composable(SettingsRoutes.DoublePinyin) { DoublePinyinSettingsContent { navController.popBackStack() } }
+        composable(SettingsRoutes.DoublePinyin) {
+            if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+            } else DoublePinyinSettingsContent { navController.popBackStack() }
+        }
         composable(SettingsRoutes.Schema) {
             val leaveSchema = {
                 if (initialRoute == "schema") {
@@ -232,6 +237,10 @@ fun SettingsScreen(
             )
         }
         composable(SettingsRoutes.Plugins) {
+            if (!com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(SettingsRoutes.Plugins)) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
             PluginsSettingsContent(
                 onBack = { navController.popBackStack() },
                 onNavigateToPluginMarket = {
@@ -287,6 +296,10 @@ fun SettingsScreen(
             SmartPredictionSettingsContent(onBack = { navController.popBackStack() })
         }
         composable(SettingsRoutes.SpeechToText) {
+            if (!com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(SettingsRoutes.SpeechToText)) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
             SpeechToTextSettingsContent(
                 onBack = { navController.popBackStack() },
                 onNavigateToSetupGuide = { navController.navigate(SettingsRoutes.SetupGuide) },
@@ -314,6 +327,10 @@ fun SettingsScreen(
             )
         }
         composable(SettingsRoutes.ClipboardSync) {
+            if (!com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(SettingsRoutes.ClipboardSync)) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
             ClipboardSyncSettingsContent(
                 onBack = { navController.popBackStack() },
                 onNavigateToPlugins = { navController.navigate(SettingsRoutes.Plugins) },
@@ -353,6 +370,10 @@ fun SettingsScreen(
             )
         }
         composable(SettingsRoutes.SetupGuide) {
+            if (!com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(SettingsRoutes.SetupGuide)) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
             SetupGuideScreen(firstRun = false, onDone = { navController.popBackStack() },
                 onOpenPerformance = { navController.navigate(SettingsRoutes.Performance) },
                 onOpenRoute = { navController.navigate(it) })
@@ -371,18 +392,30 @@ fun SettingsScreen(
             )
         }
         composable(SettingsRoutes.Handwriting) {
+            if (!com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(SettingsRoutes.Handwriting)) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
             HandwritingSettingsContent(onBack = { navController.popBackStack() },
                 onOpenModels = { navController.navigate(SettingsRoutes.ModelLocal) },
                 onOpenTraining = { navController.navigate(SettingsRoutes.HandwritingTraining) },
                 onOpenContribute = { navController.navigate(SettingsRoutes.HandwritingContribute) })
         }
         composable(SettingsRoutes.HandwritingContribute) {
+            if (!com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(SettingsRoutes.HandwritingContribute)) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
             HandwritingTrainingScreen(
                 onBack = { navController.popBackStack() },
                 contribute = true,
             )
         }
         composable(SettingsRoutes.HandwritingTraining) {
+            if (!com.kingzcheung.xime.PrivacyEdition.allowsSettingsRoute(SettingsRoutes.HandwritingTraining)) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
             val context = androidx.compose.ui.platform.LocalContext.current
             HandwritingTrainingScreen(
                 onBack = { navController.popBackStack() },

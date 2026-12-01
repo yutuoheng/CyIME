@@ -222,7 +222,7 @@ fun SettingsMainContent(
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
-                    SettingsItem(
+                    if (!com.kingzcheung.xime.PrivacyEdition.minimalLanguages) SettingsItem(
                         icon = Icons.TwoTone.Tune,
                         title = stringResource(R.string.item_setup_guide_title), searchKey = "按设备推荐配置",
                         subtitle = stringResource(R.string.item_setup_guide_summary),

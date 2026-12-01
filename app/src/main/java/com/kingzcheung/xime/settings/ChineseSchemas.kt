@@ -128,8 +128,18 @@ object ChineseSchemas {
 
     /** 一次整理旧默认和重复模式，之后用户的启停选择继续有效。 */
     @Synchronized
-    fun addOnFirstUpgrade(context: Context, enabled: List<String>): List<String> =
-        addDoublePinyinDefaults(context, addChineseDefaults(context, enabled))
+    fun addOnFirstUpgrade(context: Context, enabled: List<String>): List<String> {
+        if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) {
+            val available = SchemaManager.getRimeDir(context).listFiles().orEmpty()
+                .filter { it.name.endsWith(".schema.yaml") }.map { it.name.removeSuffix(".schema.yaml") }.toSet()
+            val permitted = CyimeInputDefaults.canonicalIds(enabled, available).filter { it in available }
+            if ("t9_pinyin" !in available) return permitted.ifEmpty { CyimeInputDefaults.recommended }
+            val selected = (listOf("t9_pinyin") + permitted).distinct()
+            if (selected != enabled) SchemaManager.setEnabledSchemas(context, selected)
+            return selected
+        }
+        return addDoublePinyinDefaults(context, addChineseDefaults(context, enabled))
+    }
 
     /**
      * 内置双拼升级时补进方案栏一次；之后在双拼方案页隐藏仍有效。新装的人接着会在「按设备推荐配置」里被问用哪种双拼，

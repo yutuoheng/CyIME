@@ -264,7 +264,7 @@ class MainActivity : ComponentActivity() {
                                 onCompleted = {
                                     showWizard = false
                                     // 老人包按规格固定配置，不在首次设置后弹出推荐配置。
-                                    showGuide = !BuildConfig.ELDER && !com.kingzcheung.xime.model.SetupGuide.isShown(context)
+                                    showGuide = !BuildConfig.ELDER && !PrivacyEdition.minimalLanguages && !com.kingzcheung.xime.model.SetupGuide.isShown(context)
                                 }
                             )
                             if (wizardToSettings) {

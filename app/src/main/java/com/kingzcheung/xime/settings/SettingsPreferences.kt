@@ -772,10 +772,11 @@ object SettingsPreferences {
     
     fun getCurrentSchema(context: Context): String {
         val prefs = getPrefs(context)
+        fun safeSchema(id: String): String = if (com.kingzcheung.xime.PrivacyEdition.allowsProfile(id)) id else "t9_pinyin"
         // 双写标记已置：本地值是新版本写入的最新方案，进程重建后 rime 未初始化也能恢复
         if (prefs.getBoolean(KEY_CURRENT_SCHEMA_DUAL, false)) {
             val local = prefs.getString(KEY_CURRENT_SCHEMA, null)
-            if (!local.isNullOrBlank()) return local
+            if (!local.isNullOrBlank()) return safeSchema(local)
         }
         // 未双写（旧版本升级/首次）：rime user.yaml 为权威，本地仅作迁移兜底
         val fromRime = try {
@@ -789,17 +790,18 @@ object SettingsPreferences {
         if (!fromRime.isNullOrBlank()) {
             // 回写 SharedPreferences 并置双写标记，之后本地优先
             prefs.edit()
-                .putString(KEY_CURRENT_SCHEMA, fromRime)
+                .putString(KEY_CURRENT_SCHEMA, safeSchema(fromRime))
                 .putBoolean(KEY_CURRENT_SCHEMA_DUAL, true)
                 .apply()
-            return fromRime
+            return safeSchema(fromRime)
         }
         val legacy = prefs.getString(KEY_CURRENT_SCHEMA, null)
-        if (!legacy.isNullOrBlank()) return legacy
-        return "rime_ice"
+        if (!legacy.isNullOrBlank()) return safeSchema(legacy)
+        return if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) "t9_pinyin" else "rime_ice"
     }
 
     fun setCurrentSchema(context: Context, schemaId: String, language: InputLanguage = InputLanguage.forSchema(schemaId)) {
+        if (!com.kingzcheung.xime.PrivacyEdition.allowsProfile(schemaId)) return
         InputModes.rememberMode(context, schemaId, language)
         // 双写：SharedPreferences 保证进程重建后不依赖 rime 即可恢复，
         // librime user.yaml 保持引擎侧状态一致（switchSchema 后由 librime 持久化）

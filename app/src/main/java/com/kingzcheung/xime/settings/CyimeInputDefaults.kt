@@ -2,17 +2,19 @@ package com.kingzcheung.xime.settings
 
 /** 面向用户的是布局；词典依赖继续安装/编译，但不重复占用语言菜单。 */
 object CyimeInputDefaults {
-    val recommended = listOf("rime_ice", "t9_pinyin")
+    val recommended = if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) listOf("t9_pinyin", "rime_ice")
+        else listOf("rime_ice", "t9_pinyin")
 
     /** 首装就提供小鹤及 14 键，组合由实际安装的方案文件派生。升级保留原先的启停选择。 */
-    fun firstDefaults(freshInstall: Boolean): List<String> = if (freshInstall)
+    fun firstDefaults(freshInstall: Boolean): List<String> = if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) recommended else if (freshInstall)
         listOf("rime_ice", "double_pinyin_flypy", "t9_pinyin", "pinyin_14jian") else recommended
 
     /**
      * 「已安装的方案」里关着也直接列出、不收进「其他已安装方案（高级）」的。
      * 英文单词方案（11-09）也在这里：关着也列在「语言与方案」英文的方案里，点了才启用，不加进默认启用。
      */
-    val listedWhenOff: List<String> get() = recommended + "pinyin_14jian" + doublePinyin + shapeAndStroke + InputModes.ENGLISH_WORDS
+    val listedWhenOff: List<String> get() =
+        (recommended + "pinyin_14jian" + doublePinyin + shapeAndStroke + InputModes.ENGLISH_WORDS).filter(com.kingzcheung.xime.PrivacyEdition::allowsProfile)
 
     /**
      * 形码、笔画、注音（用户 11-04：收在「其他已安装方案」里，以为没有）：随包的仓颉、速成、笔画、注音和下载后的五笔
@@ -52,6 +54,7 @@ object CyimeInputDefaults {
      * 已有顺序和当前方案不变。双拼方案文件还没生成时返回 null，留到下次再补。
      */
     fun withDoublePinyin(enabled: List<String>, available: Set<String>): List<String>? {
+        if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) return enabled.filter(com.kingzcheung.xime.PrivacyEdition::allowsProfile)
         if (!available.containsAll(doublePinyin)) return null
         val missing = doublePinyin.filterNot { it in enabled }
         val pinyin = enabled.indexOf("rime_ice")
@@ -75,6 +78,7 @@ object CyimeInputDefaults {
     fun addsDoublePinyinToBar(freshInstall: Boolean, guideWillAsk: Boolean): Boolean = !(freshInstall && guideWillAsk)
 
     fun withCompanions(ids: List<String>, available: Set<String>): List<String> {
+        if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) return ids.filter(com.kingzcheung.xime.PrivacyEdition::allowsProfile).distinct()
         val base = ids.filterNot(::isCompanion)
         // 按双拼方案在列表里的顺序排列，结果不随已安装文件的枚举顺序变化。
         val implied = available.filter { id -> companionNeeds(id)?.all { it in base } == true }
@@ -90,7 +94,7 @@ object CyimeInputDefaults {
             id == "jaroomaji" && "japanese" in available -> "japanese"
             else -> id
         }
-    }.distinct()
+    }.filter(com.kingzcheung.xime.PrivacyEdition::allowsProfile).distinct()
 
     fun visibleSchema(id: String, available: Set<String>): Boolean =
         !isDependency(id) && canonicalIds(listOf(id), available).singleOrNull() == id
