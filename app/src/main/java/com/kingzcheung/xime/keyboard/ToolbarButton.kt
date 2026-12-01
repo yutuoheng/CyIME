@@ -67,16 +67,18 @@ enum class ToolbarButton(
     companion object {
         // 仅在用户还没有保存工具栏偏好时使用，保留已有选择及顺序。
         val DEFAULT_VISIBLE = linkedSetOf(SCHEMA, EMOJI, EDIT, CLIPBOARD, HANDWRITING_LOOKUP, VOICE)
+            .filter { com.kingzcheung.xime.PrivacyEdition.allowsToolbarId(it.id) }.toCollection(linkedSetOf<ToolbarButton>())
 
         /** 菜单默认一页 8 项（另加末尾的“排列”）：只放打字时会临时调整的入口，其余可在“排列”中加入。 */
         // 字幕不在这份清单里：它是「字幕」插件的按钮，插件装上并启用时才放进菜单（CaptionPlugin）。
         val DEFAULT_MENU = listOf(SETTINGS, FLOAT, OCR, SOUND, GLASS, INCOGNITO, FULL_SHAPE, ARRANGE)
+            .filter { com.kingzcheung.xime.PrivacyEdition.allowsToolbarId(it.id) }
         /** 布局手势开关：默认排在菜单的“排列”之前（见 QuickActionLayout.defaultMenu），每个布局只显示适用的一两个。 */
         val LAYOUT_GESTURES = listOf(GLIDE, T9_FLICK, FOURTEEN_SWIPE, KANA_HINTS, FLICK_DISC)
         /** 开关类入口：菜单中显示开/关状态，工具栏中开启时高亮。 */
         val TOGGLES = setOf(SOUND, FLOATING, GLASS, INCOGNITO, FULL_SHAPE, TRADITIONAL) + LAYOUT_GESTURES
 
-        val CUSTOMIZABLE = entries.toList()
+        val CUSTOMIZABLE = entries.filter { com.kingzcheung.xime.PrivacyEdition.allowsToolbarId(it.id) }
 
         /** 已移除的旧版“固定内容”（quick_phrase）并入剪贴板。 */
         private const val LEGACY_QUICK_PHRASE = "quick_phrase"
@@ -88,10 +90,11 @@ enum class ToolbarButton(
         private val LEGACY_EDITING = setOf("select_all", "copy", "paste", "home", "end")
 
         fun normalizeIds(ids: List<String>): List<String> =
-            ids.map { when (it) { LEGACY_QUICK_PHRASE -> CLIPBOARD.id; in LEGACY_EDITING -> EDIT.id; else -> it } }.distinct()
+            ids.map { when (it) { LEGACY_QUICK_PHRASE -> CLIPBOARD.id; in LEGACY_EDITING -> EDIT.id; else -> it } }
+                .filter(com.kingzcheung.xime.PrivacyEdition::allowsToolbarId).distinct()
 
         fun fromId(id: String): ToolbarButton? =
-            entries.find { it.id == id }
+            entries.find { it.id == id && com.kingzcheung.xime.PrivacyEdition.allowsToolbarId(it.id) }
     }
 }
 

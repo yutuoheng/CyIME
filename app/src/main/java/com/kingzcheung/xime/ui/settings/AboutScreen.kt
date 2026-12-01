@@ -349,7 +349,7 @@ fun AboutContent(
                             onClick = onNavigateToStorageSpace
                         )
                         // 彩蛋（用户 11-15）：默认关；老人包不放。刚打开时马上放一遍。
-                        if (!BuildConfig.ELDER) {
+                        if (!com.kingzcheung.xime.PrivacyEdition.enabled && !BuildConfig.ELDER) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 56.dp),
                                 thickness = 0.5.dp,
