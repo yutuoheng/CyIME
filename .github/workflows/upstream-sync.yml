@@ -32,7 +32,7 @@ jobs:
       # This job executes only the reviewed sync script on privacy.
       # Never run Gradle, hooks, submodule code or scripts from upstream here.
       - name: Checkout trusted sync code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (reviewed build's resolved version)
         with:
           ref: privacy
           fetch-depth: 0

@@ -7,7 +7,7 @@ readonly UPSTREAM="Cyletix/CyIME"
 readonly UPSTREAM_URL="https://github.com/$UPSTREAM.git"
 readonly DRY_RUN="${DRY_RUN:-true}"
 readonly SYNC_RELEASE="${SYNC_RELEASE:-true}"
-readonly -a PROTECTED=(.github/workflows .github/actions .coderabbit.yaml privacy scripts/verify-privacy.py scripts/sync-upstream.sh PRIVACY.md)
+readonly -a PROTECTED=(.github/workflows .github/actions .coderabbit.yaml privacy scripts/verify-privacy.py scripts/sync-upstream.sh PRIVACY.md UPSTREAM-SYNC.md)
 
 : "${GH_TOKEN:?GH_TOKEN required}"
 : "${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY required}"

@@ -57,7 +57,7 @@ appropriate; never force push. No job automatically approves or merges a PR.
 Read the update PR description, which includes the upstream release/comparison
 and a list of upstream automation/policy changes deliberately omitted. The
 sync script retains .github/workflows, .github/actions, .coderabbit.yaml,
-privacy/, its own script, verify-privacy.py and PRIVACY.md exactly as on privacy.
+privacy/, its own script, verify-privacy.py, PRIVACY.md and UPSTREAM-SYNC.md exactly as on privacy.
 Review omitted changes separately as needed. The privileged sync job never
 executes candidate source, Gradle, submodule code or hooks.
 
