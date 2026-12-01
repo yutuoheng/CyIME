@@ -1,0 +1,46 @@
+name: Sync CyIME Upstream
+
+on:
+  schedule:
+    # Daily main mirror; propose stable Android releases on Sunday.
+    - cron: '17 16 * * 1-6'
+    - cron: '17 16 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Inspect changes only (no pushes, PRs or issues)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cyime-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'yutuoheng/CyIME' && github.ref == 'refs/heads/privacy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      # This job executes only the reviewed sync script on privacy.
+      # Never run Gradle, hooks, submodule code or scripts from upstream here.
+      - name: Checkout trusted sync code
+        uses: actions/checkout@v7
+        with:
+          ref: privacy
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: true
+      - name: Mirror and propose upstream update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNC_RELEASE: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 16 * * 0' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: bash scripts/sync-upstream.sh
