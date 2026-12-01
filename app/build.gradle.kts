@@ -300,13 +300,17 @@ android {
         checkDependencies = true
     }
 
-    // 分架构打包
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include(*targetAbis.toTypedArray())
-            isUniversalApk = !privacyArm64Only
+    // A single ABI is selected by ndk.abiFilters above. AGP rejects using
+    // that filter together with an enabled single-ABI split configuration.
+    // Preserve upstream multi-ABI splits only for the ordinary build.
+    if (!privacyArm64Only) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include(*targetAbis.toTypedArray())
+                isUniversalApk = true
+            }
         }
     }
 }
@@ -314,7 +318,8 @@ android {
 android.applicationVariants.all {
     val appName = "CyIME"
     outputs.all {
-        val abi = filters.find { it.filterType.toString() == "ABI" }?.identifier ?: "universal"
+        val abi = if (privacyArm64Only) "arm64-v8a"
+            else filters.find { it.filterType.toString() == "ABI" }?.identifier ?: "universal"
         val buildLabel = if (buildType.name == "debug") "-debug" else ""
         val edition = if (providers.gradleProperty("bundleModels").orNull == "true") "-full" else ""
         (this as BaseVariantOutputImpl).outputFileName = "$appName-$versionName$edition$buildLabel-$abi.apk"
