@@ -1,3 +1,4 @@
+import gzip
 import importlib.util
 import io
 import pathlib
@@ -17,7 +18,7 @@ class LeanResourcesTest(unittest.TestCase):
             "assets/rime_chinese/t9_pinyin.schema.yaml": b"x",
             "assets/rime_chinese/cyime_english.schema.yaml": b"x",
             "assets/rime_ice/rime_ice.schema.yaml": b"x",
-            "assets/association/dict-words-v1.gz": b"x",
+            "assets/association/dict-words-v1": b"# cyime-dict-word-continuations-v1\n",
             "assets/rime-bundled-manifest.tsv":
                 b"dummy\t1\trime_chinese/t9_pinyin.schema.yaml\tt9_pinyin.schema.yaml\n",
         }
@@ -33,6 +34,22 @@ class LeanResourcesTest(unittest.TestCase):
 
     def test_lean_fixture(self):
         self.assertEqual(self.inspect(), [])
+
+    def test_accepts_gzip_word_table(self):
+        errors = self.inspect({
+            "assets/association/dict-words-v1.gz":
+                gzip.compress(b"# cyime-dict-word-continuations-v1\n"),
+        }, omit=("assets/association/dict-words-v1",))
+        self.assertEqual(errors, [])
+
+    def test_rejects_missing_word_table(self):
+        errors = self.inspect(omit=("assets/association/dict-words-v1",))
+        self.assertTrue(any("Required typing asset missing" in error and
+                            "dict-words-v1" in error for error in errors))
+
+    def test_rejects_invalid_word_table(self):
+        errors = self.inspect({"assets/association/dict-words-v1": b"invalid"})
+        self.assertIn("Invalid word continuation table header", errors)
 
     def test_rejects_speech_and_other_abis(self):
         errors = self.inspect({

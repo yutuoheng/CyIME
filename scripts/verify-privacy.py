@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail closed on privacy-critical APK properties; no third-party dependencies."""
+import gzip
 import hashlib
 import pathlib
 import sys
@@ -41,11 +42,28 @@ def verify_lean_resources(archive, excluded_names):
         "assets/rime_chinese/t9_pinyin.schema.yaml",
         "assets/rime_chinese/cyime_english.schema.yaml",
         "assets/rime_ice/rime_ice.schema.yaml",
-        "assets/association/dict-words-v1.gz",
         manifest_name,
     }
     for name in sorted(required - names):
         errors.append("Required typing asset missing: " + name)
+
+    # AAPT strips the .gz suffix and expands these text assets when packaging.
+    # Match NgramFusionEngine.openTextAsset: plain text first, gzip fallback.
+    word_table = "assets/association/dict-words-v1"
+    if word_table not in names and word_table + ".gz" not in names:
+        errors.append("Required typing asset missing: " + word_table + " (or .gz)")
+    else:
+        try:
+            if word_table in names:
+                with archive.open(word_table) as table:
+                    header = table.readline(256)
+            else:
+                with archive.open(word_table + ".gz") as compressed, gzip.GzipFile(fileobj=compressed) as table:
+                    header = table.readline(256)
+            if not header.startswith(b"# cyime-dict-word-continuations-v1"):
+                errors.append("Invalid word continuation table header")
+        except (OSError, EOFError) as exc:
+            errors.append("Cannot read word continuation table: " + str(exc))
 
     if manifest_name in names:
         for line in archive.read(manifest_name).decode("utf-8").splitlines():
