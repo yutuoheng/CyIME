@@ -61,6 +61,39 @@ level, and the manifest is checked for a rules reference. OEM behavior still
 needs testing. Only a manual run of the protected privacy branch can proceed
 to the existing signing environment. No signing secrets are needed for PR CI.
 
+## Stage 4: Lean ARM64 Chinese/English build
+
+The workflow now enables three opt-in Gradle properties:
+
+- `privacyArm64Only=true`: native build and APK split target arm64-v8a only; no universal APK.
+  The upstream ONNX dependency download may still fetch the multi-ABI AAR.
+- `privacyMinimalLanguages=true`: skip Japanese dictionary/converter and
+  Cangjie/stroke table preparation; exclude independent Japanese, other letter-language,
+  Cangjie, quick and stroke assets from APK and bundled manifest. Keep shared pinyin
+  dictionaries, OpenCC, correction dependencies, English and full T9 model. Only
+  T9, 26-key pinyin (fallback), direct English and English-word mode are selectable.
+  Wubi schemes are normally market/import resources, not shipped independent dictionaries.
+  Hide double pinyin, 14-key and Zhuyin profiles without deleting shared source assets.
+  Disable the device recommendation wizard to avoid unintended model changes.
+  Existing user-imported files are not erased; other profiles become unavailable.
+- `privacyLeanRuntime=true`: skip offline translation and built-in clipboard-sync
+  preparation, omit market/sync assets, Sherpa JNI and VAD, keep the speech AAR
+  compilation API and the Rime-linked ONNX runtime. Prevent speech-manager initialization.
+  Deny third-party plugin installation and execution at both installer and lifecycle
+  boundaries while retaining the framework's empty-state API. Existing plugin data
+  is not deleted. Preserve built-in emoji, local clipboard and local backup.
+  Force sensitive clipboard history capture off (system-marked or password-field data);
+  old stored entries are not proactively erased. Disable persistent FileLogger startup
+  and its flusher; error/warning logcat and native diagnostic logs may remain.
+
+The APK verifier also checks the native ABI, excluded libraries/assets, required
+typing assets and Rime manifest references. It prints the largest compressed
+entries for future measured size comparisons. Synthetic verifier tests run before
+the APK build. Device tests remain mandatory, especially first-run deployment,
+T9/English switching, prediction, clipboard images, local backup and SMS codes.
+These optimizations preserve source/API compatibility where practical; they do not
+constitute a full dependency or privacy audit.
+
 ## Upstream maintenance
 
 Keep main tracking upstream; propose changes to privacy in a separate branch/PR.

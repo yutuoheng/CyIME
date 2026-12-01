@@ -13,6 +13,57 @@ T9_SHA256 = "8b2bc59bfeb961afb7f4e2338c64a1d19972f9be3bc8bf43afb3c164765b91bc"
 PACKAGE = "com.cyletix.cyime"
 
 
+def verify_lean_resources(archive, excluded_names):
+    """Inspect actual ZIP entries; no trust in APK filename or build flags."""
+    errors = []
+    names = set(archive.namelist())
+    libs = {name for name in names if name.startswith("lib/") and name.endswith(".so")}
+    abis = {name.split("/")[1] for name in libs}
+    if abis != {"arm64-v8a"}:
+        errors.append("Unexpected native ABIs: " + ", ".join(sorted(abis)))
+    if "lib/arm64-v8a/libonnxruntime.so" not in names:
+        errors.append("Required Rime-linked ONNX runtime missing")
+    forbidden_libraries = {"libcytranslate.so", "libCyAzooKey.so", "libopencv_java4.so"}
+    forbidden_roots = ("assets/rime_japanese/", "assets/rime_letters/",
+                       "assets/azookey/", "assets/plugin-market/", "assets/ppocr-v5/")
+    for name in sorted(names):
+        filename = name.rsplit("/", 1)[-1]
+        if name in libs and (filename in forbidden_libraries or filename.startswith("libsherpa-onnx")):
+            errors.append("Excluded native library present: " + name)
+        if name.startswith(forbidden_roots) and not name.endswith("/"):
+            errors.append("Excluded asset present: " + name)
+        if name.startswith("assets/") and (filename in excluded_names or
+                filename in {"silero_vad.onnx", "windows-clipboard.xipk"}):
+            errors.append("Excluded asset present: " + name)
+
+    manifest_name = "assets/rime-bundled-manifest.tsv"
+    required = {
+        "assets/rime_chinese/t9_pinyin.schema.yaml",
+        "assets/rime_chinese/cyime_english.schema.yaml",
+        "assets/rime_ice/rime_ice.schema.yaml",
+        "assets/association/dict-words-v1.gz",
+        manifest_name,
+    }
+    for name in sorted(required - names):
+        errors.append("Required typing asset missing: " + name)
+
+    if manifest_name in names:
+        for line in archive.read(manifest_name).decode("utf-8").splitlines():
+            if not line:
+                continue
+            fields = line.split("\t")
+            if len(fields) != 4:
+                errors.append("Malformed Rime asset manifest row")
+                continue
+            _, size, source, _ = fields
+            name = "assets/" + source
+            if name not in names:
+                errors.append("Rime manifest references missing APK asset: " + name)
+            elif not size.isdigit() or archive.getinfo(name).file_size != int(size):
+                errors.append("Rime manifest size mismatch: " + name)
+    return errors
+
+
 def main():
     if len(sys.argv) != 3:
         raise SystemExit("usage: verify-privacy.py APK manifest.xml")
@@ -85,6 +136,15 @@ def main():
                 digest.update(chunk)
             if digest.hexdigest() != T9_SHA256:
                 errors.append("Full T9 model checksum mismatch")
+            excluded_names = {
+                line.strip() for line in
+                (ROOT / "privacy" / "excluded-rime-assets.txt").read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            }
+            errors.extend(verify_lean_resources(archive, excluded_names))
+            print("APK largest compressed entries (MiB):")
+            for entry in sorted(archive.infolist(), key=lambda it: it.compress_size, reverse=True)[:15]:
+                print(f"  {entry.compress_size / 1024**2:7.2f}  {entry.filename}")
     except (KeyError, OSError, zipfile.BadZipFile) as exc:
         errors.append("Cannot verify full T9 model: " + str(exc))
 
@@ -92,7 +152,7 @@ def main():
         for error in errors:
             print("ERROR: " + error, file=sys.stderr)
         return 1
-    print("Privacy APK manifest, permission allowlist, backup policy and T9 checksum passed.")
+    print("Privacy APK permissions, backup policy, ARM64, lean resources and full T9 checksum passed.")
     return 0
 
 

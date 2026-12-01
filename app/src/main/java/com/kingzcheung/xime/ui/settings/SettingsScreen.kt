@@ -268,7 +268,7 @@ fun SettingsScreen(
         }
         composable(SettingsRoutes.Performance) {
             PerformanceSettingsContent(onBack = { navController.popBackStack() },
-                onOpenSetupGuide = { navController.navigate(SettingsRoutes.SetupGuide) })
+                onOpenSetupGuide = if (com.kingzcheung.xime.PrivacyEdition.minimalLanguages) null else { { navController.navigate(SettingsRoutes.SetupGuide) } })
         }
         composable(SettingsRoutes.KeyEffect) {
             KeyEffectSettingsContent(

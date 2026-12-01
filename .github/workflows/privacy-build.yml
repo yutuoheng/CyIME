@@ -44,6 +44,9 @@ jobs:
           sudo apt-get install -y cmake ninja-build
           chmod +x gradlew
 
+      - name: Test privacy resource verifier
+        run: python3 -m unittest discover -s privacy/tests -p 'test_*.py'
+
       - name: Download native dependencies
         run: ./gradlew downloadOnnx --no-daemon
 

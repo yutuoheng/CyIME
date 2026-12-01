@@ -47,6 +47,7 @@ class XimeApplication : Application(), ImageLoaderFactory {
     
     override fun onCreate() {
         super.onCreate()
+        if (PrivacyEdition.leanRuntime) PluginManager.disableExternalPlugins()
 
         FileLogger.fileHeader = com.kingzcheung.xime.platform.AndroidPlatform.diagnosticHeader(
             "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
@@ -100,7 +101,6 @@ class XimeApplication : Application(), ImageLoaderFactory {
         AppFonts.initialize(this)
 
         val isDebug = BuildConfig.DEBUG
-        if (PrivacyEdition.leanRuntime) PluginManager.disableExternalPlugins()
         if (!PrivacyEdition.leanRuntime) {
             PluginManager.configStoreFactory =
                 PluginManager.PluginConfigStoreFactory { app, pluginId ->
