@@ -67,7 +67,7 @@ jobs:
             -PpythonExecutable=python3 \
             --no-daemon
 
-      - name: Verify and sign test APK
+      - name: Verify APK
         shell: bash
         run: |
           set -euo pipefail
@@ -89,30 +89,84 @@ jobs:
             exit 1
           fi
 
-          keytool -genkeypair \
-            -keystore "$RUNNER_TEMP/test.jks" \
-            -storepass testonly123 \
-            -keypass testonly123 \
-            -alias cyime-test \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=CyIME Privacy Test"
+          unzip -p "$APK" assets/rime_chinese/t9_ngram.lm \
+            | sha256sum \
+            | grep '8b2bc59bfeb961afb7f4e2338c64a1d19972f9be3bc8bf43afb3c164765b91bc'
 
-          "$TOOLS/apksigner" sign \
-            --ks "$RUNNER_TEMP/test.jks" \
-            --ks-pass pass:testonly123 \
-            --out CyIME-Privacy-Test.apk \
-            "$APK"
+          cp "$APK" CyIME-unsigned.apk
 
-          "$TOOLS/apksigner" verify \
-            --verbose CyIME-Privacy-Test.apk
-
-      - name: Upload APK
+      - name: Upload unsigned APK
         uses: actions/upload-artifact@v7
         with:
-          name: CyIME-Privacy-Test
+          name: CyIME-unsigned
           path: |
-            CyIME-Privacy-Test.apk
+            CyIME-unsigned.apk
             permissions.txt
-          retention-days: 7
+          compression-level: 0
+          retention-days: 3
+          
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: apk-signing
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download unsigned APK
+        uses: actions/download-artifact@v8
+        with:
+          name: CyIME-unsigned
+          path: unsigned
+
+      - name: Sign APK
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          KEYSTORE="$RUNNER_TEMP/cyime.p12"
+          trap 'rm -f "$KEYSTORE"' EXIT
+
+          printf '%s' "$KEYSTORE_BASE64" \
+            | base64 --decode > "$KEYSTORE"
+
+          TOOLS=$(dirname "$(find "$ANDROID_HOME/build-tools" \
+            -name apksigner | sort -V | tail -1)")
+
+          "$TOOLS/aapt" dump permissions \
+            unsigned/CyIME-unsigned.apk > permissions.txt
+
+          if grep -Fq 'android.permission.INTERNET' permissions.txt; then
+            echo "Privacy violation: INTERNET permission"
+            exit 1
+          fi
+
+          "$TOOLS/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-type PKCS12 \
+            --ks-key-alias cyime \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEYSTORE_PASSWORD \
+            --out CyIME-Privacy.apk \
+            unsigned/CyIME-unsigned.apk
+
+          "$TOOLS/apksigner" verify \
+            --verbose --print-certs CyIME-Privacy.apk
+
+          sha256sum CyIME-Privacy.apk > SHA256SUMS.txt
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: CyIME-Privacy
+          path: |
+            CyIME-Privacy.apk
+            SHA256SUMS.txt
+            permissions.txt
+          compression-level: 0
+          retention-days: 30
