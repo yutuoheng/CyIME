@@ -151,6 +151,7 @@ class PluginLifecycleManager(
     }
 
     private fun loadPlugin(plugin: PluginInfo): LoadedPluginInfo? {
+        if (!PluginManager.externalPluginsAllowed) return null
         return try {
             Log.d(TAG, "loadPlugin: ${plugin.id}, path=${plugin.path}")
             val entryFile = File(plugin.path)

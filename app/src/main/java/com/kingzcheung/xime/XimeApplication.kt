@@ -68,7 +68,7 @@ class XimeApplication : Application(), ImageLoaderFactory {
         if (processName != packageName) return
         SettingsPreferences.initializeIncognitoForVersion(this, BuildConfig.VERSION_CODE)
         // 上次为什么结束（被划掉、被清理、崩溃）写进日志，见 LastProcessExit。问系统要走一次跨进程调用，放后台。
-        if (com.kingzcheung.xime.platform.AndroidPlatform.processExitReasons) applicationScope.launch {
+        if (!PrivacyEdition.leanRuntime && com.kingzcheung.xime.platform.AndroidPlatform.processExitReasons) applicationScope.launch {
             com.kingzcheung.xime.platform.LastProcessExit.log(this@XimeApplication)
         }
         // 键盘和设置页都收起后把用完的 Java 堆还给系统（见 HeapReclaim）。
@@ -100,33 +100,37 @@ class XimeApplication : Application(), ImageLoaderFactory {
         AppFonts.initialize(this)
 
         val isDebug = BuildConfig.DEBUG
-        PluginManager.configStoreFactory =
-            PluginManager.PluginConfigStoreFactory { app, pluginId ->
-                PluginConfigStoreImpl(app, pluginId)
+        if (PrivacyEdition.leanRuntime) PluginManager.disableExternalPlugins()
+        if (!PrivacyEdition.leanRuntime) {
+            PluginManager.configStoreFactory =
+                PluginManager.PluginConfigStoreFactory { app, pluginId ->
+                    PluginConfigStoreImpl(app, pluginId)
+                }
+            PluginManager.wsHostApiFactory = { pluginId ->
+                com.kingzcheung.xime.plugin.ws.WsHostApiImpl(this, pluginId)
             }
-        PluginManager.wsHostApiFactory = { pluginId ->
-            com.kingzcheung.xime.plugin.ws.WsHostApiImpl(this, pluginId)
-        }
-        PluginManager.httpHostApiFactory = { pluginId ->
-            com.kingzcheung.xime.plugin.http.HttpHostApiImpl(this, pluginId)
-        }
-        PluginManager.sseHostApiFactory = { pluginId ->
-            com.kingzcheung.xime.plugin.http.SseHostApiImpl(this, pluginId)
-        }
-        PluginManager.cryptoHostApiFactory = {
-            com.kingzcheung.xime.plugin.crypto.CryptoHostApiImpl()
-        }
-        PluginManager.quickSendHostApiFactory = { _ ->
-            com.kingzcheung.xime.plugin.QuickSendHostApiImpl()
-        }
-        PluginManager.clipboardHostApiFactory = { _ ->
-            com.kingzcheung.xime.plugin.ClipboardHostApiImpl(this)
-        }
-        PluginManager.offlineTranslateHostApiFactory = { _ ->
-            com.kingzcheung.xime.translate.OfflineTranslateHostApiImpl(this)
+            PluginManager.httpHostApiFactory = { pluginId ->
+                com.kingzcheung.xime.plugin.http.HttpHostApiImpl(this, pluginId)
+            }
+            PluginManager.sseHostApiFactory = { pluginId ->
+                com.kingzcheung.xime.plugin.http.SseHostApiImpl(this, pluginId)
+            }
+            PluginManager.cryptoHostApiFactory = {
+                com.kingzcheung.xime.plugin.crypto.CryptoHostApiImpl()
+            }
+            PluginManager.quickSendHostApiFactory = { _ ->
+                com.kingzcheung.xime.plugin.QuickSendHostApiImpl()
+            }
+            PluginManager.clipboardHostApiFactory = { _ ->
+                com.kingzcheung.xime.plugin.ClipboardHostApiImpl(this)
+            }
+            PluginManager.offlineTranslateHostApiFactory = { _ ->
+                com.kingzcheung.xime.translate.OfflineTranslateHostApiImpl(this)
+            }
         }
         com.kingzcheung.xime.clipboard.sync.WindowsDevices.initialize(this)
         PluginManager.initialize(this) {
+            if (PrivacyEdition.leanRuntime) return@initialize
             // Available offline in Release too. Preserve existing installs and configuration.
             if (!PrivacyEdition.enabled && !PluginManager.installPluginFromAssets(
                 "builtin-plugins/windows-clipboard.xipk", forceOverwrite = false
@@ -149,7 +153,7 @@ class XimeApplication : Application(), ImageLoaderFactory {
                 .onFailure { FileLogger.e(TAG, "生僻字手写模板补下载失败", it) }
         }
         
-        ExtensionManager.initialize(this)
+        if (!PrivacyEdition.leanRuntime) ExtensionManager.initialize(this)
 
         // 从 xime.yaml 加载配色方案
         KeyboardThemes.initFromConfig(this)

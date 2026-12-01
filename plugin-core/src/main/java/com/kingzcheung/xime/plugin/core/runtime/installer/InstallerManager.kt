@@ -8,6 +8,7 @@ import com.charleskorn.kaml.YamlConfiguration
 import com.kingzcheung.xime.plugin.core.model.PluginInfo
 import com.kingzcheung.xime.plugin.core.model.PluginSource
 import com.kingzcheung.xime.plugin.core.model.PluginToolbarButton
+import com.kingzcheung.xime.plugin.core.runtime.PluginManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -328,6 +329,7 @@ class InstallerManager(
         expectedId: String? = null,
         expectedVersion: String? = null,
     ): InstallResult = withContext(Dispatchers.IO) {
+        if (!PluginManager.externalPluginsAllowed) return@withContext InstallResult.Failure("此精简版禁止安装插件")
         if (!pluginFile.exists()) {
             return@withContext InstallResult.Failure("插件文件不存在")
         }
@@ -469,6 +471,7 @@ class InstallerManager(
     }
 
     suspend fun installPluginFromUri(uri: Uri): InstallResult = withContext(Dispatchers.IO) {
+        if (!PluginManager.externalPluginsAllowed) return@withContext InstallResult.Failure("此精简版禁止安装插件")
         if (uri.scheme == "file") {
             val file = File(uri.path ?: return@withContext InstallResult.Failure("无法解析文件路径"))
             installPlugin(file, forceOverwrite = true, source = PluginSource.FILE)

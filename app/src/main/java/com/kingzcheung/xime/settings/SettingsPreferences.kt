@@ -471,10 +471,10 @@ object SettingsPreferences {
     private const val KEY_CLIPBOARD_SENSITIVE_CAPTURE = "clipboard_sensitive_capture"
 
     fun isClipboardSensitiveCaptureEnabled(context: Context): Boolean =
-        getPrefs(context).getBoolean(KEY_CLIPBOARD_SENSITIVE_CAPTURE, false)
+        !com.kingzcheung.xime.PrivacyEdition.leanRuntime && getPrefs(context).getBoolean(KEY_CLIPBOARD_SENSITIVE_CAPTURE, false)
 
     fun setClipboardSensitiveCaptureEnabled(context: Context, enabled: Boolean) {
-        getPrefs(context).edit().putBoolean(KEY_CLIPBOARD_SENSITIVE_CAPTURE, enabled).apply()
+        getPrefs(context).edit().putBoolean(KEY_CLIPBOARD_SENSITIVE_CAPTURE, enabled && !com.kingzcheung.xime.PrivacyEdition.leanRuntime).apply()
     }
 
     /** 剪贴板历史最多保存几条（0 = 不限）；没存过时由剪贴板按已有条数定一次，见 ClipboardRetention.initialCount。 */
@@ -1057,11 +1057,13 @@ object SettingsPreferences {
 
     
     fun isPluginEnabled(context: Context, pluginId: String): Boolean {
+        if (com.kingzcheung.xime.PrivacyEdition.leanRuntime) return false
         val installed = PluginManager.getAllInstallPlugins().find { it.id == pluginId }
         return com.kingzcheung.xime.plugin.core.config.PluginEnablementStore.isEnabled(context, pluginId, installed?.enabled ?: true)
     }
 
     fun setPluginEnabled(context: Context, pluginId: String, enabled: Boolean) {
+        if (com.kingzcheung.xime.PrivacyEdition.leanRuntime) return
         com.kingzcheung.xime.plugin.core.config.PluginEnablementStore.setEnabled(context, pluginId, enabled)
         // 字幕插件：开关一拨，键盘菜单、下拉快捷开关、桌面图标、设置里的字幕跟着出现或收起。
         if (pluginId == com.kingzcheung.xime.ui.caption.CaptionPlugin.ID) com.kingzcheung.xime.ui.caption.CaptionPlugin.sync(context)

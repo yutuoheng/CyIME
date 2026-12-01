@@ -96,7 +96,7 @@ fun ClipboardPanelSettingsContent(onBack: () -> Unit, onNavigateToGroups: () -> 
             ClipboardHistoryLimitsSetting()
             // 下面几项原来在「剪贴板与同步」页，原样挪来。
             VerificationCodeSettings()
-            ClipboardSensitiveSetting()
+            if (!com.kingzcheung.xime.PrivacyEdition.leanRuntime) ClipboardSensitiveSetting()
             if (!com.kingzcheung.xime.PrivacyEdition.enabled) SettingsSection(title = "同步", content = {
                 SettingsItem(
                     icon = Icons.TwoTone.Sync,
