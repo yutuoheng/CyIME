@@ -2,6 +2,8 @@ name: Build CyIME Privacy
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [privacy]
 
 permissions:
   contents: read
@@ -84,14 +86,10 @@ jobs:
           "$TOOLS/aapt" dump permissions "$APK" > permissions.txt
           cat permissions.txt
 
-          if grep -Fq 'android.permission.INTERNET' permissions.txt; then
-            echo "ERROR: INTERNET permission detected"
-            exit 1
-          fi
-
-          unzip -p "$APK" assets/rime_chinese/t9_ngram.lm \
-            | sha256sum \
-            | grep '8b2bc59bfeb961afb7f4e2338c64a1d19972f9be3bc8bf43afb3c164765b91bc'
+          APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$APKANALYZER" ]; then APKANALYZER=$(command -v apkanalyzer); fi
+          "$APKANALYZER" manifest print "$APK" > manifest.xml
+          python3 scripts/verify-privacy.py "$APK" manifest.xml
 
           cp "$APK" CyIME-unsigned.apk
 
@@ -102,10 +100,13 @@ jobs:
           path: |
             CyIME-unsigned.apk
             permissions.txt
+            manifest.xml
           compression-level: 0
           retention-days: 3
           
   sign:
+    # PRs and experimental branches must never reach the signing environment.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/privacy'
     needs: build
     runs-on: ubuntu-latest
     environment: apk-signing

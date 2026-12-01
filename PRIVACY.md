@@ -34,6 +34,33 @@ Do not infer absence of code or functional testing from the manifest.
 OEM backup behavior requires device validation. Local exports are intentional
 and are not affected by these automatic-backup restrictions.
 
+## Stage 2: Minimal runtime and UI
+
+`PrivacyEdition` uses the existing offline build type as the feature policy.
+Automatic model downloading and updating, app update checks/install, device
+hosting/discovery, SMS relay, speech and saved sync preferences are disabled
+at runtime for offline builds. The fake launch-ad easter egg is disabled (it
+is an optional local joke, not evidence of a real advertising SDK).
+
+The main settings page and toolbar omit unused speech/handwriting/OCR/caption
+and market entry points; clipboard and SMS settings retain local features
+while hiding their sync controls. The core Rime engine and model assets are
+unchanged. Some secondary pages, installed plugins, code, native libraries
+and diagnostic logs remain; this is deliberately not a full feature deletion
+or an assertion that all unreachable code was removed by R8. The upstream
+source is kept where feasible to minimize future merge conflicts.
+
+## Stage 3: Build verification
+
+The PR/manual build verifies the actual APK manifest and T9 hash with
+`scripts/verify-privacy.py`. The initial permission allowlist is derived from
+the reviewed source manifest, not from a successfully inspected APK; review
+any transitive permissions reported by the first run rather than blindly
+allowing them. Automatic cloud/transfer exclusion rules are checked at source
+level, and the manifest is checked for a rules reference. OEM behavior still
+needs testing. Only a manual run of the protected privacy branch can proceed
+to the existing signing environment. No signing secrets are needed for PR CI.
+
 ## Upstream maintenance
 
 Keep main tracking upstream; propose changes to privacy in a separate branch/PR.
@@ -53,4 +80,4 @@ checksum. If uncertain or tests fail, keep the last known-good version.
 - Review new dependencies and code before signing.
 - Test fresh install, keyboard activation, upgrade, themes and local export/import.
 
-Stage 1 has not been built or device-tested at the time of this change.
+These changes have not yet been built or device-tested. Keep the last known-good APK until the CI and phone tests pass.

@@ -1,0 +1,13 @@
+# Initial allowlist: reviewed source manifest and AndroidX receiver permission.
+# Do not add permissions without reviewing the code and corresponding dependency.
+android.permission.VIBRATE
+android.permission.RECEIVE_SMS
+android.permission.READ_EXTERNAL_STORAGE
+android.permission.READ_MEDIA_IMAGES
+android.permission.READ_MEDIA_VISUAL_USER_SELECTED
+android.permission.ACCESS_WIFI_STATE
+android.permission.ACCESS_NETWORK_STATE
+android.permission.WAKE_LOCK
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_DATA_SYNC
+com.cyletix.cyime.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
