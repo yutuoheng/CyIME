@@ -10,9 +10,9 @@ object SettingsPreferences {
         getPrefs(context).edit().putBoolean("sms_code_enabled", enabled).apply()
     }
     /** 验证码发到已配对的电脑、手机、平板（默认关）。 */
-    fun isSmsCodeSyncEnabled(context: Context): Boolean = getPrefs(context).getBoolean("sms_code_sync_enabled", false)
+    fun isSmsCodeSyncEnabled(context: Context): Boolean = !com.kingzcheung.xime.PrivacyEdition.enabled && getPrefs(context).getBoolean("sms_code_sync_enabled", false)
     fun setSmsCodeSyncEnabled(context: Context, enabled: Boolean) {
-        getPrefs(context).edit().putBoolean("sms_code_sync_enabled", enabled).apply()
+        getPrefs(context).edit().putBoolean("sms_code_sync_enabled", enabled && !com.kingzcheung.xime.PrivacyEdition.enabled).apply()
     }
     private const val PREFS_NAME = "kime_settings"
     const val KEY_ROUNDED_KEYBOARD_BOTTOM = "rounded_keyboard_bottom"
@@ -858,11 +858,11 @@ object SettingsPreferences {
 
     /** 启动广告彩蛋（「关于 CyIME」）：开着时每次打开设置先放一页假广告。默认关。 */
     fun isLaunchAdEggEnabled(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_LAUNCH_AD_EGG, false)
+        return !com.kingzcheung.xime.PrivacyEdition.enabled && getPrefs(context).getBoolean(KEY_LAUNCH_AD_EGG, false)
     }
 
     fun setLaunchAdEggEnabled(context: Context, enabled: Boolean) {
-        getPrefs(context).edit().putBoolean(KEY_LAUNCH_AD_EGG, enabled).apply()
+        getPrefs(context).edit().putBoolean(KEY_LAUNCH_AD_EGG, enabled && !com.kingzcheung.xime.PrivacyEdition.enabled).apply()
     }
 
     fun isSetupCompleted(context: Context): Boolean {
@@ -1151,11 +1151,11 @@ object SettingsPreferences {
     }
     
     fun isSttEnabled(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_STT_ENABLED, true)
+        return !com.kingzcheung.xime.PrivacyEdition.enabled && getPrefs(context).getBoolean(KEY_STT_ENABLED, true)
     }
     
     fun setSttEnabled(context: Context, enabled: Boolean) {
-        getPrefs(context).edit().putBoolean(KEY_STT_ENABLED, enabled).apply()
+        getPrefs(context).edit().putBoolean(KEY_STT_ENABLED, enabled && !com.kingzcheung.xime.PrivacyEdition.enabled).apply()
     }
 
     fun getSttOnlinePluginId(context: Context): String {
@@ -1336,11 +1336,11 @@ object SettingsPreferences {
      * 手机输入框只做预览不上屏。默认关；见 RemoteTyping。
      */
     fun isSttRemoteTyping(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_STT_REMOTE_TYPING, false)
+        return !com.kingzcheung.xime.PrivacyEdition.enabled && getPrefs(context).getBoolean(KEY_STT_REMOTE_TYPING, false)
     }
 
     fun setSttRemoteTyping(context: Context, enabled: Boolean) {
-        getPrefs(context).edit().putBoolean(KEY_STT_REMOTE_TYPING, enabled).apply()
+        getPrefs(context).edit().putBoolean(KEY_STT_REMOTE_TYPING, enabled && !com.kingzcheung.xime.PrivacyEdition.enabled).apply()
     }
 
     /**
@@ -1836,11 +1836,11 @@ object SettingsPreferences {
     const val KEY_CLIPBOARD_SYNC_PLUGIN_ID = "clipboard_sync_plugin_id"
 
     fun isClipboardSyncEnabled(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_CLIPBOARD_SYNC_ENABLED, false)
+        return !com.kingzcheung.xime.PrivacyEdition.enabled && getPrefs(context).getBoolean(KEY_CLIPBOARD_SYNC_ENABLED, false)
     }
 
     fun setClipboardSyncEnabled(context: Context, enabled: Boolean) {
-        getPrefs(context).edit().putBoolean(KEY_CLIPBOARD_SYNC_ENABLED, enabled).apply()
+        getPrefs(context).edit().putBoolean(KEY_CLIPBOARD_SYNC_ENABLED, enabled && !com.kingzcheung.xime.PrivacyEdition.enabled).apply()
     }
 
     fun getClipboardSyncPluginId(context: Context): String {

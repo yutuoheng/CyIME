@@ -79,6 +79,7 @@ object DefaultModelInstaller {
      * 失败重试；下好后不再自动补回，之后在模型管理里删掉也算用户的选择。
      */
     fun requestGuided(context: Context, ids: Set<String>, allowMetered: Boolean) {
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return
         val editor = preferences(context).edit().putStringSet(KEY_GUIDE, guideIds(context) + ids)
         ids.forEach { editor.remove("handled_$it") }
         if (allowMetered) editor.putBoolean(KEY_ALLOW_METERED, true)
@@ -89,6 +90,7 @@ object DefaultModelInstaller {
     /** Prepare only the initial recommendation while the user still requests it. Manual
      * alternatives remain under the model centre's control, not a new auto-download loop. */
     internal fun requestedModelIds(context: Context): List<String> = buildList {
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return@buildList
         add("ochwpro")
         if (SettingsPreferences.isSttEnabled(context) && SettingsPreferences.isSttUseLocal(context)) {
             fun dependencies(mode: String): List<String> = listOf(SpeechModelSelection.primary(mode)) +
@@ -123,6 +125,8 @@ object DefaultModelInstaller {
             }
             return
         }
+        // Bundled assets above can still install, but never schedule remote downloads in offline builds.
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) { waiting.value = 0L; return }
         if (observingNetwork.compareAndSet(false, true)) {
             runCatching { app.getSystemService(ConnectivityManager::class.java)
                 .registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {

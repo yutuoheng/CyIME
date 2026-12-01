@@ -59,7 +59,7 @@ object AppUpdater {
      * 老人版是单独打的包，换成公开包会丢掉老人版的界面，不给更新入口。
      * 从 F-Droid 装的也不给：更新走商店（[storeManaged]）。
      */
-    val supported: Boolean get() = !BuildConfig.ELDER && !storeManaged
+    val supported: Boolean get() = !com.kingzcheung.xime.PrivacyEdition.enabled && !BuildConfig.ELDER && !storeManaged
 
     /** 由 F-Droid 一类商店安装，见 [AppUpdateCatalog.isStoreInstaller]；进程启动时由 [init] 读一次。 */
     @Volatile
@@ -95,15 +95,16 @@ object AppUpdater {
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun isAutoCheckEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_AUTO, true)
+    fun isAutoCheckEnabled(context: Context): Boolean = !com.kingzcheung.xime.PrivacyEdition.enabled && prefs(context).getBoolean(KEY_AUTO, true)
 
     fun setAutoCheckEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_AUTO, enabled).apply()
+        prefs(context).edit().putBoolean(KEY_AUTO, enabled && !com.kingzcheung.xime.PrivacyEdition.enabled).apply()
         if (enabled) checkIfDue(context)
     }
 
     /** 打开设置时调用：清掉已经装上的旧安装包；开了自动检查且离上次超过一天才去查。 */
     fun checkIfDue(context: Context) {
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return
         val app = context.applicationContext
         scope.launch { cleanupInstalled(app) }
         if (!supported || !isAutoCheckEnabled(app)) return
@@ -180,6 +181,7 @@ object AppUpdater {
 
     /** 下载安装包；断了再点会接着上次的进度下。 */
     fun download(context: Context, release: AppRelease) {
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return
         val asset = release.asset ?: return
         if (job?.isActive == true) return
         val app = context.applicationContext
@@ -315,6 +317,7 @@ object AppUpdater {
      * 交给系统安装程序。还没允许「安装未知应用」时先打开那一页，返回 false；用户允许后回来再点一次。
      */
     fun install(context: Context, file: File): Boolean {
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return false
         val pm = context.packageManager
         if (!pm.canRequestPackageInstalls()) {
             val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))

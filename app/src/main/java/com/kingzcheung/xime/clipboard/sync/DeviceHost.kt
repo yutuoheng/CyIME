@@ -99,12 +99,14 @@ object DeviceHost {
     fun initialize(value: Context) {
         if (::context.isInitialized) return
         context = value.applicationContext
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return
         _devices.value = runCatching { loadDevices() }.getOrDefault(emptyList())
         _enabled.value = prefs.getBoolean("enabled", false)
         if (_enabled.value) start()
     }
 
     fun setEnabled(on: Boolean) {
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return
         prefs.edit().putBoolean("enabled", on).apply()
         _enabled.value = on
         refresh()
@@ -112,13 +114,14 @@ object DeviceHost {
 
     /** Clipboard sync started or stopped. */
     fun setReceiving(on: Boolean) {
-        if (!::context.isInitialized) return
+        if (com.kingzcheung.xime.PrivacyEdition.enabled || !::context.isInitialized) return
         receiving = on
         refresh()
     }
 
     @Synchronized
     private fun refresh() {
+        if (com.kingzcheung.xime.PrivacyEdition.enabled) return
         if (!_enabled.value && !receiving) { stop(); return }
         if (server == null) start()
         val socket = server ?: return
