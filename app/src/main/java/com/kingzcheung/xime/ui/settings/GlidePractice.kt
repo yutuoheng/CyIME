@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.glide.GlideSampleRecorder
 import com.kingzcheung.xime.handwriting.training.ContributePromptDeck
 import com.kingzcheung.xime.handwriting.training.HandwritingContribution
+import com.kingzcheung.xime.network.AppNetworkPolicy
+import com.kingzcheung.xime.network.NetworkPolicyInterceptor
 import com.kingzcheung.xime.ui.common.CompactDropdownMenu
 import com.kingzcheung.xime.ui.common.CompactMenuRow
 import com.kingzcheung.xime.ui.keyboard.KeyboardInputPreferences
@@ -53,6 +55,8 @@ import kotlin.coroutines.resumeWithException
 private val practiceClient by lazy { OkHttpClient() }
 
 private suspend fun uploadPractice(context: Context, samples: List<String>) {
+    AppNetworkPolicy.requireAllowed(context)
+    val app = context.applicationContext
     val bytes = ByteArrayOutputStream()
     GZIPOutputStream(bytes).bufferedWriter(Charsets.UTF_8).use { out ->
         samples.forEach { out.appendLine(HandwritingContribution.licensedSample(it)) }
@@ -63,7 +67,9 @@ private suspend fun uploadPractice(context: Context, samples: List<String>) {
         .header("X-CyIME-Format", "cyime-glide-practice/1")
         .post(bytes.toByteArray().toRequestBody("application/gzip".toMediaType())).build()
     suspendCancellableCoroutine<Unit> { result ->
-        val call = practiceClient.newCall(request)
+        val call = practiceClient.newBuilder()
+            .addInterceptor(NetworkPolicyInterceptor { AppNetworkPolicy.isAllowed(app) })
+            .build().newCall(request)
         result.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) { result.resumeWithException(e) }
@@ -201,6 +207,7 @@ internal fun GlideContributeScreen(
     deckOf: (Context, GlideContributeMode) -> List<ContributePromptDeck.GlidePrompt> = { c, m -> m.deck(c) },
 ) {
     val context = LocalContext.current.applicationContext
+    val networkAllowed = AppNetworkPolicy.isAllowed(context)
     val prefs = rememberKeyboardInputPreferences()
     var settings by remember(prefs) { mutableStateOf(prefs) }
     var mode by remember { mutableStateOf(GlideContributeMode.English) }
@@ -259,8 +266,8 @@ internal fun GlideContributeScreen(
         GlideSampleRecorder.listener = listener
         onDispose { if (GlideSampleRecorder.listener === listener) GlideSampleRecorder.listener = null }
     }
-    LaunchedEffect(enabled, error.isEmpty()) {
-        if (!enabled || error.isNotEmpty()) return@LaunchedEffect
+    LaunchedEffect(enabled, error.isEmpty(), networkAllowed) {
+        if (!networkAllowed || !enabled || error.isNotEmpty()) return@LaunchedEffect
         while (true) {
             snapshotFlow { pending.isNotEmpty() }.first { it }
             delay(1500)
@@ -306,7 +313,7 @@ internal fun GlideContributeScreen(
                 "把题目、键盘布局、轨迹和随机贡献编号上传到魔搭，用于改进滑行识别。关闭或退出会丢弃待传轨迹。",
                 enabled, { turnOn ->
                     if (turnOn) showLicense = true else { enabled = false; pending.clear(); error = "" }
-                })
+                }, lockMessage = if (networkAllowed) null else "此版本未启用在线贡献")
             // 滑什么：随机，或者自己输入的词
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("滑什么", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

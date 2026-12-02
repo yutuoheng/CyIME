@@ -1,6 +1,7 @@
 package com.kingzcheung.xime.settings
 
 import android.content.Context
+import com.kingzcheung.xime.network.AppNetworkPolicy
 import com.kingzcheung.xime.rime.RimeConfigHelper
 import com.kingzcheung.xime.util.FileLogger
 import java.util.concurrent.atomic.AtomicBoolean
@@ -28,7 +29,8 @@ object CellWordAutoUpdate {
     private val running = AtomicBoolean(false)
 
     fun isEnabled(context: Context): Boolean =
-        SettingsPreferences.getPrefsPublic(context).getBoolean(KEY_ENABLED, true)
+        AppNetworkPolicy.isAllowed(context) &&
+            SettingsPreferences.getPrefsPublic(context).getBoolean(KEY_ENABLED, true)
 
     fun setEnabled(context: Context, enabled: Boolean) {
         SettingsPreferences.getPrefsPublic(context).edit().putBoolean(KEY_ENABLED, enabled).apply()

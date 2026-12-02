@@ -42,7 +42,7 @@ class CellDictionaryViewModel(application: Application) : AndroidViewModel(appli
 
     fun setAutoUpdate(enabled: Boolean) {
         CellWordAutoUpdate.setEnabled(context, enabled)
-        state.update { it.copy(autoUpdate = enabled) }
+        state.update { it.copy(autoUpdate = CellWordAutoUpdate.isEnabled(context)) }
     }
 
     /** 开关的保存排队写，下载、导入、应用等等它们写完再读，读到的一定是最后拨的样子。 */
@@ -64,7 +64,7 @@ class CellDictionaryViewModel(application: Application) : AndroidViewModel(appli
     }
 
     fun download(offer: CellDictionaryOffer) = work("正在下载 ${offer.name}…") {
-        val installed = store.install(CellDictionaryManager.download(offer), offer)
+        val installed = store.install(CellDictionaryManager.download(context, offer), offer)
         store.select(installed.id, true)
         "已下载，点「应用更改」后生效"
     }
