@@ -30,6 +30,33 @@ class InstallIntegrityTest {
     }
 
     @Test
+    fun privacySignerIsTrustedOnlyForOfflineEdition() {
+        val privacy = InstallIntegrity.PRIVACY_CERT_SHA256
+        assertEquals(InstallIntegrity.Result.FOREIGN, InstallIntegrity.classify(listOf(privacy), emptyList()))
+        assertEquals(
+            InstallIntegrity.Result.TRUSTED_PRIVACY,
+            InstallIntegrity.classify(listOf(privacy.uppercase()), emptyList(), allowPrivacySigner = true),
+        )
+    }
+
+    @Test
+    fun privacyEditionDoesNotTrustOtherOrAdditionalSigners() {
+        val privacy = InstallIntegrity.PRIVACY_CERT_SHA256
+        assertEquals(
+            InstallIntegrity.Result.FOREIGN,
+            InstallIntegrity.classify(listOf(other), listOf(privacy, other), allowPrivacySigner = true),
+        )
+        assertEquals(
+            InstallIntegrity.Result.FOREIGN,
+            InstallIntegrity.classify(listOf(privacy, other), emptyList(), allowPrivacySigner = true),
+        )
+        assertEquals(
+            InstallIntegrity.Result.FOREIGN,
+            InstallIntegrity.classify(listOf(official, privacy), emptyList(), allowPrivacySigner = true),
+        )
+    }
+
+    @Test
     fun unreadableSignatureDoesNotWarn() {
         assertEquals(InstallIntegrity.Result.UNKNOWN, InstallIntegrity.classify(emptyList(), emptyList()))
     }
