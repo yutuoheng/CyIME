@@ -5,8 +5,10 @@
 - `main` is an exact fast-forward mirror of Cyletix/CyIME main (no local commits or force pushes).
 - `privacy` is the default, reviewed, installable edition. Keep the same package ID and signing key.
 - `upstream-update/<tag>-<sha>` contains a proposed merge of a stable Android release.
-- GitHub Actions mirrors upstream daily at 16:17 UTC (08:17 PST / 09:17 PDT).
-  On Sundays, and when manually invoked, it also checks stable Android releases.
+- GitHub Actions mirrors upstream twice daily at 16:23 and 18:23 UTC
+  (08:23 and 10:23 PST / 09:23 and 11:23 PDT). The second window provides
+  a fallback for a delayed or missed scheduled event. Both Sunday windows,
+  and manual invocations, also check stable Android releases.
   Non-Android tags, drafts and prereleases are ignored. One open update PR at a time.
 - Existing candidate branches and previously closed proposals for the same tag/commit
   are never overwritten automatically. A rejected release can be reconsidered manually.
@@ -36,6 +38,12 @@
 The connector cannot change these administration or app installation settings.
 GitHub may also require enabling scheduled workflows in a fork, and may disable
 schedules in inactive public repositories. Inspect Actions periodically.
+If manual runs succeed but no schedule events appear, confirm that the workflow
+is enabled and that both cron windows have elapsed. A repository maintainer can
+edit the cron expressions on the default branch to refresh scheduling. Keep the
+Sunday expression in SYNC_RELEASE identical to the Sunday cron expression.
+Scheduled events are best-effort; if they still do not arrive, inspect GitHub's
+scheduler state via the UI/API or contact GitHub Support.
 
 ## First run
 

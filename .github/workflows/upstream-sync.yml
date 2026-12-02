@@ -2,9 +2,10 @@ name: Sync CyIME Upstream
 
 on:
   schedule:
-    # Daily main mirror; propose stable Android releases on Sunday.
-    - cron: '17 16 * * 1-6'
-    - cron: '17 16 * * 0'
+    # Primary and fallback windows; repeat checks are idempotent.
+    # On Sunday both windows also check for a stable Android release.
+    - cron: '23 16,18 * * 1-6'
+    - cron: '23 16,18 * * 0'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -41,6 +42,6 @@ jobs:
       - name: Mirror and propose upstream update
         env:
           GH_TOKEN: ${{ github.token }}
-          SYNC_RELEASE: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 16 * * 0' }}
+          SYNC_RELEASE: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '23 16,18 * * 0' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: bash scripts/sync-upstream.sh
