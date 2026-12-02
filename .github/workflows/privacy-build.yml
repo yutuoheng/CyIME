@@ -79,6 +79,7 @@ jobs:
       - name: Test offline network and local dictionary behavior
         run: |
           ./gradlew :app:testOfflineUnitTest \
+            --tests 'com.kingzcheung.xime.security.InstallIntegrityTest' \
             --tests 'com.kingzcheung.xime.network.AppNetworkPolicyTest' \
             --tests 'com.kingzcheung.xime.network.NetworkPolicyInterceptorTest' \
             --tests 'com.kingzcheung.xime.settings.CellDictionaryNetworkPolicyTest' \
@@ -202,17 +203,44 @@ jobs:
             unsigned/CyIME-unsigned.apk
 
           "$TOOLS/apksigner" verify \
-            --verbose --print-certs CyIME-Privacy.apk
+            --verbose --print-certs CyIME-Privacy.apk \
+            | tee "$RUNNER_TEMP/cyime-signing-info.txt"
+
+          # Public certificate fingerprint only; never export the private key.
+          EXPECTED_CERT="182333d58044866411f35ee7f8f6eab66e8d536e6da88f681812d973b2c3f95d"
+          ACTUAL_CERT=$(sed -n 's/^.*certificate SHA-256 digest: \([0-9a-fA-F]\{64\}\)$/\1/p' "$RUNNER_TEMP/cyime-signing-info.txt" | tr 'A-F' 'a-f')
+          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+            echo "Unexpected signing certificate; refusing to publish an incompatible APK."
+            exit 1
+          fi
 
           sha256sum CyIME-Privacy.apk > SHA256SUMS.txt
+          {
+            echo '## Signed CyIME Privacy APK'
+            echo
+            echo 'APK SHA-256:'
+            echo
+            echo '~~~text'
+            cat SHA256SUMS.txt
+            echo '~~~'
+            echo
+            echo 'Signing certificate SHA-256:'
+            echo
+            echo '~~~text'
+            printf '%s\n' "$ACTUAL_CERT"
+            echo '~~~'
+            echo
+            echo 'Verified permissions:'
+            echo
+            echo '~~~text'
+            cat permissions.txt
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v7
         with:
-          name: CyIME-Privacy
-          path: |
-            CyIME-Privacy.apk
-            SHA256SUMS.txt
-            permissions.txt
-          compression-level: 0
+          path: CyIME-Privacy.apk
+          archive: false
+          if-no-files-found: error
           retention-days: 30

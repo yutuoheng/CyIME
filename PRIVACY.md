@@ -61,6 +61,18 @@ level, and the manifest is checked for a rules reference. OEM behavior still
 needs testing. Only a manual run of the protected privacy branch can proceed
 to the existing signing environment. No signing secrets are needed for PR CI.
 
+The signed deliverable is a single `CyIME-Privacy.apk` artifact, downloaded
+without an extra ZIP wrapper. The signing job summary records its checksum,
+public signing-certificate fingerprint and permissions. The unsigned artifact
+remains an intermediate between isolated build and sign jobs.
+
+The offline edition recognizes this fork's existing pinned public signing
+certificate separately from upstream official certificates. Unknown or extra
+signers still trigger the integrity warning. The signing job rejects a different
+certificate rather than publishing an APK that cannot upgrade the existing app.
+A deliberate future signer change requires reviewing both pins and the upgrade
+path; do not rotate the key merely to suppress a warning.
+
 ## Stage 4: Lean ARM64 Chinese/English build
 
 The workflow now enables three opt-in Gradle properties:

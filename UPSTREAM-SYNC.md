@@ -85,8 +85,9 @@ After successful CI and review, **Create a merge commit**. Do not squash or
 rebase upstream update PRs: their upstream parent is used to determine which
 release has already been included. For formal APKs run Build CyIME Privacy
 manually on privacy and approve apk-signing. No PR or sync job receives signing
-secrets. Download the signed artifact and install over the existing app after
-checking the signing certificate and version. Retain the last known-good APK.
+secrets. Download the single-file `CyIME-Privacy.apk` artifact (no ZIP wrapper)
+and install over the existing app after checking the signing certificate and
+version. The signing job summary includes the APK hash and certificate fingerprint. Retain the last known-good APK.
 
 ## Limitations
 

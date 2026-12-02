@@ -3,13 +3,14 @@ package com.kingzcheung.xime.security
 import android.content.Context
 import android.content.pm.PackageManager
 import com.kingzcheung.xime.BuildConfig
+import com.kingzcheung.xime.PrivacyEdition
 import java.security.MessageDigest
 
 /**
  * 安装包自检（用户 11-02：防止别人拿代码改了再发）。
  *
  * 系统装 APK 时已经核对过每个文件都没被动过，改了内容就必须重新签名；别人没有作者的签名密钥，
- * 只能换成自己的。所以这里只看装着的这个包是谁签的：不是作者那把就提示。
+ * 只能换成自己的。所以这里只看装着的这个包是谁签的：不是受信任的证书就提示。
  *
  * 防得住：拆包改代码、加广告或偷字后重新签名再发的包，以及别人用源码自己编了换签名的包。
  * 防不住：改包的人同时把这段检查删掉；系统本身被改（root、改过的系统）。所以还要靠只从官方下载页下载。
@@ -27,11 +28,18 @@ object InstallIntegrity {
         "e0d419cbfc7715e0be5bd98e7e5a26ab7d147a67b15d0961797197e6c76c05e2",
     )
 
+    // Public certificate fingerprint of this fork's existing release signer.
+    // This is NOT an upstream official signer and is trusted only in the offline edition.
+    internal const val PRIVACY_CERT_SHA256 =
+        "182333d58044866411f35ee7f8f6eab66e8d536e6da88f681812d973b2c3f95d"
+
     const val DOWNLOAD_URL = "https://github.com/Cyletix/CyIME/releases"
 
     enum class Result {
         /** 作者签名。 */
         OFFICIAL,
+        /** 本 fork 的离线版使用自己的已固定证书，不冒充上游官方包。 */
+        TRUSTED_PRIVACY,
         /** 别的签名：提示用户。 */
         FOREIGN,
         /** 个别系统读不出签名：不提示，宁可漏报也不误报。 */
@@ -47,7 +55,9 @@ object InstallIntegrity {
     fun check(context: Context): Result {
         cached?.let { return it }
         val result = if (BuildConfig.DEBUG) Result.SKIPPED else readSigners(context).let { signers ->
-            if (signers == null) Result.UNKNOWN else classify(signers.first, signers.second)
+            if (signers == null) Result.UNKNOWN else classify(
+                signers.first, signers.second, allowPrivacySigner = PrivacyEdition.enabled,
+            )
         }
         cached = result
         return result
@@ -57,10 +67,19 @@ object InstallIntegrity {
      * [current] 是现在给包签名的证书；[history] 是单签名时系统记下的轮换历史（含现在这把）。
      * 多签名时每一把都要是作者的；单签名时现在这把或它轮换前的任一把是作者的就算官方。
      */
-    internal fun classify(current: List<String>, history: List<String>): Result {
+    internal fun classify(
+        current: List<String>,
+        history: List<String>,
+        allowPrivacySigner: Boolean = false,
+    ): Result {
         if (current.isEmpty()) return Result.UNKNOWN
         if (current.all { it.lowercase() in OFFICIAL_CERTS }) return Result.OFFICIAL
         if (current.size == 1 && history.any { it.lowercase() in OFFICIAL_CERTS }) return Result.OFFICIAL
+        // Require the current, single signer to match exactly. Do not trust arbitrary
+        // self-signed packages or broaden upstream certificate/history policy.
+        if (allowPrivacySigner && current.size == 1 &&
+            current.single().lowercase() == PRIVACY_CERT_SHA256
+        ) return Result.TRUSTED_PRIVACY
         return Result.FOREIGN
     }
 
