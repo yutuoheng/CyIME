@@ -6,6 +6,8 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import com.kingzcheung.xime.network.AppNetworkPolicy
+import com.kingzcheung.xime.network.NetworkPolicyInterceptor
 import com.kingzcheung.xime.plugin.ExtensionManager
 import com.kingzcheung.xime.plugin.PluginConfigStoreImpl
 import com.kingzcheung.xime.util.FileLogger
@@ -20,11 +22,18 @@ import com.kingzcheung.xime.ui.theme.KeyboardThemes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 
 class XimeApplication : Application(), ImageLoaderFactory {
 
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
+            // This only guards HTTP fetching; file/content/resource images stay available offline.
+            .callFactory {
+                OkHttpClient.Builder()
+                    .addInterceptor(NetworkPolicyInterceptor { AppNetworkPolicy.isAllowed(this) })
+                    .build()
+            }
             .memoryCache {
                 MemoryCache.Builder(this)
                     .maxSizeBytes(16 * 1024 * 1024)

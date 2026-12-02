@@ -83,6 +83,33 @@ jobs:
             -PpythonExecutable=python3 \
             --no-daemon
 
+      - name: Test offline network and local dictionary behavior
+        run: |
+          ./gradlew :app:testOfflineUnitTest \
+            --tests 'com.kingzcheung.xime.network.AppNetworkPolicyTest' \
+            --tests 'com.kingzcheung.xime.network.NetworkPolicyInterceptorTest' \
+            --tests 'com.kingzcheung.xime.settings.CellDictionaryNetworkPolicyTest' \
+            --tests 'com.kingzcheung.xime.settings.CellWordUpdatesTest' \
+            --tests 'com.kingzcheung.xime.settings.CellDictionaryTest' \
+            --tests 'com.kingzcheung.xime.ui.render.CellDictionaryOfflineUiTest' \
+            -PbundleModels=false \
+            -PdevTools=false \
+            -PprivacyArm64Only=true \
+            -PprivacyMinimalLanguages=true \
+            -PprivacyLeanRuntime=true \
+            -PpythonExecutable=python3 \
+            --no-daemon
+
+      - name: Upload offline test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: CyIME-offline-test-results
+          path: |
+            app/build/test-results/testOfflineUnitTest
+            app/build/reports/tests/testOfflineUnitTest
+          retention-days: 7
+
       - name: Verify APK
         shell: bash
         run: |
