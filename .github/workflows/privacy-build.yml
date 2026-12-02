@@ -1,4 +1,6 @@
 name: Build CyIME Privacy
+run-name: >-
+  Privacy build / ${{ github.event_name }}${{ github.event.action && format(' / {0}', github.event.action) || '' }} / ${{ github.head_ref || github.ref_name }}
 
 on:
   workflow_dispatch:
@@ -9,9 +11,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: privacy-build-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
-  # Cancel superseded PR builds, not approved formal signing jobs.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # PR and manual checks of the same source branch replace one another.
+  # Formal privacy signing runs use a separate group and are not interrupted.
+  group: >-
+    privacy-build-${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/privacy' && 'signing' || 'check' }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref && format('refs/heads/{0}', github.head_ref) || github.ref }}
+  cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/privacy') }}
 
 jobs:
   build:
@@ -72,6 +76,33 @@ jobs:
           echo "8b2bc59bfeb961afb7f4e2338c64a1d19972f9be3bc8bf43afb3c164765b91bc  $MODEL" \
             | sha256sum -c -
       
+      - name: Test offline network and local dictionary behavior
+        run: |
+          ./gradlew :app:testOfflineUnitTest \
+            --tests 'com.kingzcheung.xime.network.AppNetworkPolicyTest' \
+            --tests 'com.kingzcheung.xime.network.NetworkPolicyInterceptorTest' \
+            --tests 'com.kingzcheung.xime.settings.CellDictionaryNetworkPolicyTest' \
+            --tests 'com.kingzcheung.xime.settings.CellWordUpdatesTest' \
+            --tests 'com.kingzcheung.xime.settings.CellDictionaryTest' \
+            --tests 'com.kingzcheung.xime.ui.render.CellDictionaryOfflineUiTest' \
+            -PbundleModels=false \
+            -PdevTools=false \
+            -PprivacyArm64Only=true \
+            -PprivacyMinimalLanguages=true \
+            -PprivacyLeanRuntime=true \
+            -PpythonExecutable=python3 \
+            --no-daemon
+
+      - name: Upload offline test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: CyIME-offline-test-results
+          path: |
+            app/build/test-results/testOfflineUnitTest
+            app/build/reports/tests/testOfflineUnitTest
+          retention-days: 7
+
       - name: Build offline T9 APK
         run: |
           ./gradlew assembleOffline \

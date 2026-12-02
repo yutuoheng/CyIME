@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kingzcheung.xime.network.AppNetworkPolicy
 import com.kingzcheung.xime.settings.CellDictionaryCatalog
 import com.kingzcheung.xime.settings.CellDictionaryCost
 import com.kingzcheung.xime.settings.CellDictionaryOffer
@@ -61,6 +63,7 @@ fun CellDictionarySettingsContent(onBack: () -> Unit, embedded: Boolean = false)
         curve = rememberPerformanceCostSource()?.takeIf { it.sameModel }
             ?.let { CellDictionaryCost.Curve.fromDevice(it.device) } ?: CellDictionaryCost.Curve.DESKTOP,
         onCheckWordUpdates = model::checkWordUpdates, onAutoUpdate = model::setAutoUpdate,
+        networkAllowed = AppNetworkPolicy.isAllowed(LocalContext.current),
         onExport = { source, name, format ->
             pendingExport = source to format
             exporter.launch(exportFileName(name, format))
@@ -90,6 +93,7 @@ fun CellDictionarySettingsPanel(
     curve: CellDictionaryCost.Curve = CellDictionaryCost.Curve.DESKTOP,
     /** 导出：source 为 null 是学到的词，否则是导入的词库 id；name 用来起文件名。 */
     onExport: (source: String?, name: String, format: DictionaryExport.Format) -> Unit = { _, _, _ -> },
+    networkAllowed: Boolean = true,
 ) {
     var confirmLarge by remember { mutableStateOf(false) }
     var showExport by rememberSaveable { mutableStateOf(false) }
@@ -107,7 +111,10 @@ fun CellDictionarySettingsPanel(
             installed[builtin.id]?.let { add(DictionaryItem(builtin.id, builtin.name, builtin.category, it, null, builtin.sourceUrl)) }
         }
         CellDictionaryCatalog.offers.forEach { offer ->
-            add(DictionaryItem(offer.id, offer.name, offer.category, installed[offer.id], offer, offer.sourceUrl))
+            // Previously downloaded dictionaries remain usable without network access.
+            if (networkAllowed || offer.id in installed) {
+                add(DictionaryItem(offer.id, offer.name, offer.category, installed[offer.id], offer, offer.sourceUrl))
+            }
         }
         dictionaries.installed.filter { it.id !in catalogIds }.forEach {
             add(DictionaryItem(it.id, it.name, MY_IMPORTS, it, null, ""))
@@ -178,32 +185,32 @@ fun CellDictionarySettingsPanel(
                         DictionaryRow(item, item.id in dictionaries.selected, item.id in dictionaries.applied, state.busy,
                             cost = share(item.id, item.installed?.count ?: item.offer?.entryCount ?: 0),
                             onSelect = { onSelect(item.id, it) }, onDownload = { item.offer?.let(onDownload) },
-                            onSource = item.sourceUrl.takeIf { it.isNotBlank() }?.let { url -> { onSource(url) } },
+                            onSource = item.sourceUrl.takeIf { networkAllowed && it.isNotBlank() }?.let { url -> { onSource(url) } },
                             onRemove = if (item.id in builtinIds) null else ({ onRemove(item.id) }))
                     }
                 }
             }
-            item {
+            if (networkAllowed) item {
                 TextButton(onClick = { onSource(CellDictionaryCatalog.SOURCE_URL) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Text("到搜狗词库网站找更多")
                 }
             }
             item(key = "settings-title") { SettingsGroupTitle("设置", Modifier.padding(top = 8.dp)) }
-            item(key = "auto-update") {
+            if (networkAllowed) item(key = "auto-update") {
                 SettingsGroupRow(0, 2) {
                     SettingsToggleItem(Icons.Default.Sync, "自动更新词库", "每天查一次新词，只下载不上传",
                         state.autoUpdate, onAutoUpdate)
                 }
             }
             item(key = "english") {
-                SettingsGroupRow(1, 2) {
+                SettingsGroupRow(if (networkAllowed) 1 else 0, if (networkAllowed) 2 else 1) {
                     SettingsToggleItem(Icons.Default.Translate, "分类词库英文候选", "中文键盘里也给出词库里的英文词",
                         dictionaries.selectedEnglish, onSelectEnglish,
                         lockMessage = if (state.busy) "正在处理词库" else null)
                 }
             }
-            item(key = "check-updates") {
+            if (networkAllowed) item(key = "check-updates") {
                 TextButton(onClick = onCheckWordUpdates, enabled = !state.busy) { Text("检查内置词库更新") }
             }
             // 导入认哪些文件：一行写出扩展名，点开看怎么导入和每种格式的示例。

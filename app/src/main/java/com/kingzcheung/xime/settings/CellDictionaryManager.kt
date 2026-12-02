@@ -1,6 +1,9 @@
 package com.kingzcheung.xime.settings
 
 import android.content.Context
+import com.kingzcheung.xime.network.AppNetworkPolicy
+import com.kingzcheung.xime.network.NetworkDisabledException
+import com.kingzcheung.xime.network.NetworkPolicyInterceptor
 import com.kingzcheung.xime.rime.RimeEngine
 import java.io.File
 import java.io.IOException
@@ -22,12 +25,19 @@ object CellDictionaryManager {
 
     fun store(context: Context) = CellDictionaryStore(File(context.filesDir, "cell-dictionaries"))
 
-    suspend fun download(offer: CellDictionaryOffer): ByteArray = downloadBytes(Request.Builder()
-        .url(offer.downloadUrl).header("Referer", offer.sourceUrl).build(), ScelDictionary.MAX_BYTES,
-        "搜狗暂时无法下载，可从来源页下载后导入")
+    suspend fun download(context: Context, offer: CellDictionaryOffer): ByteArray {
+        AppNetworkPolicy.requireAllowed(context)
+        return downloadBytes(context, Request.Builder()
+            .url(offer.downloadUrl).header("Referer", offer.sourceUrl).build(), ScelDictionary.MAX_BYTES,
+            "搜狗暂时无法下载，可从来源页下载后导入")
+    }
 
-    private suspend fun downloadBytes(request: Request, limit: Int, failure: String): ByteArray = suspendCancellableCoroutine { continuation ->
-        val call = client.newCall(request)
+    private suspend fun downloadBytes(context: Context, request: Request, limit: Int, failure: String): ByteArray = suspendCancellableCoroutine { continuation ->
+        val app = context.applicationContext
+        // Share the pool/dispatcher, but recheck this app's policy when the request actually executes.
+        val call = client.newBuilder()
+            .addInterceptor(NetworkPolicyInterceptor { AppNetworkPolicy.isAllowed(app) })
+            .build().newCall(request)
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
@@ -53,16 +63,18 @@ object CellDictionaryManager {
         CellWordUpdates.parse(ScelDictionary.readBounded(it, CellWordUpdates.MAX_BYTES))
     }
 
-    /** Runs only when requested in settings. A failed check leaves the active dictionary alone. */
+    /** A failed check leaves the active dictionary alone. Offline builds never contact a mirror. */
     suspend fun checkWordUpdates(context: Context): Boolean {
+        AppNetworkPolicy.requireAllowed(context)
         val bundled = bundledUpdates(context)
         var lastError: IOException? = null
         for (base in CYIME_STORE_BASE_URLS) {
             val url = base.removeSuffix("store/") + "app/src/main/assets/" + CellWordUpdates.ASSET
             try {
-                val bytes = downloadBytes(Request.Builder().url(url).build(), CellWordUpdates.MAX_BYTES, "词库更新源暂不可用")
+                val bytes = downloadBytes(context, Request.Builder().url(url).build(), CellWordUpdates.MAX_BYTES, "词库更新源暂不可用")
                 return store(context).stageWordUpdates(bytes, bundled)
             } catch (e: CancellationException) { throw e }
+            catch (e: NetworkDisabledException) { throw e }
             catch (e: IOException) { lastError = e }
         }
         throw lastError ?: IOException("词库更新源暂不可用")
