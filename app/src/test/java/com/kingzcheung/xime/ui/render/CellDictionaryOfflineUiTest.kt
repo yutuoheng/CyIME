@@ -1,5 +1,8 @@
 package com.kingzcheung.xime.ui.render
 
+import android.content.Context
+import android.content.pm.ActivityInfo
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingzcheung.xime.settings.CellDictionaryCatalog
 import com.kingzcheung.xime.settings.CellDictionaryState
@@ -31,7 +35,10 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -39,7 +46,21 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w411dp-h900dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CellDictionaryOfflineUiTest {
-    @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private val rule = createAndroidComposeRule<ComponentActivity>()
+    // ui-test-manifest is debug-only. Register the host in Robolectric's package manager so the
+    // offline variant can exercise Compose without adding a test Activity to the shipped APK.
+    private val hostActivity = object : ExternalResource() {
+        override fun before() {
+            val app = ApplicationProvider.getApplicationContext<Context>()
+            val info = ActivityInfo().apply {
+                name = ComponentActivity::class.java.name
+                packageName = app.packageName
+                theme = android.R.style.Theme_Material_Light_NoActionBar
+            }
+            shadowOf(app.packageManager).addOrUpdateActivity(info)
+        }
+    }
+    @get:Rule val rules: RuleChain = RuleChain.outerRule(hostActivity).around(rule)
 
     @Test fun offlineKeepsInstalledCatalogAndLocalDictionaryActions() {
         val offer = CellDictionaryCatalog.offers.first()
